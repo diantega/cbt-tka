@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CBT TO TKA-TKAD SD-MI</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- SDK Supabase JS v2 (Menggantikan Firebase SDK) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+<style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --header-bg: #F05A66; 
+            --header-text: #ffffff;
+            --bg-color: #f0f2f5;
+            --panel-bg: #ffffff;
+            --border-color: #ddd;
+            --text-primary: #333;
+            --accent-color: #F05A66;
+            --success-color: #00A65A;
+            --danger-color: #ff4d4f;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --radius-md: 8px;
+            --radius-lg: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { 
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(45deg, rgba(240, 90, 102, 0.08) 12%, transparent 12.5%, transparent 87%, rgba(240, 90, 102, 0.08) 87.5%), 
+                linear-gradient(135deg, rgba(240, 90, 102, 0.08) 12%, transparent 12.5%, transparent 87%, rgba(240, 90, 102, 0.08) 87.5%);
+            background-size: 100px 100px; 
+            height: 100vh; 
+            width: 100vw;
+            overflow: hidden; 
+            color: var(--text-primary);
+        }
+
+        .app-page { display: none; width: 100%; height: 100%; flex-direction: column; background-color: transparent; }
+        .app-page.active { display: flex; }
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+        #page-selection, #page-login { align-items: center; justify-content: flex-start; padding: 10vh 20px; overflow-y: auto; }
+        .selection-card, .login-card { background: white; width: 100%; max-width: 450px; padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--card-shadow); text-align: center; margin: auto; position: relative; z-index: 2; }
+        .selection-icon { width: 60px; height: 60px; background: #e6edff; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--header-bg); }
+        .login-header { position: absolute; top: 0; left: 0; width: 100%; height: 60px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; z-index: 10; }
+        
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; font-size: 0.9rem; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: var(--radius-md); font-size: 1rem; background-color: #fff; transition: border 0.2s; }
+        .form-control:focus { border-color: var(--accent-color); outline: none; }
+        
+        /* --- CUSTOM DROPDOWN TKA-TKAD --- */
+        #sel-jenjang, #sel-jenis, #sel-mapel, #dob-day, #dob-month, #dob-year { display: none; }
+        .custom-select-wrapper { position: relative; width: 100%; font-family: inherit; margin-bottom: 0; }
+        .custom-select-trigger { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: var(--radius-md); background-color: #fff; font-size: 1rem; color: #333; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: border 0.2s; }
+        .custom-select-trigger:focus, .custom-select-wrapper.open .custom-select-trigger { border-color: var(--accent-color); outline: none; }
+        .custom-select-trigger.disabled { background-color: #e9ecef; color: #999; cursor: not-allowed; border-color: #ddd; }
+        .custom-options-container { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid var(--accent-color); border-radius: var(--radius-md); box-shadow: var(--card-shadow); z-index: 100; max-height: 250px; overflow-y: auto; display: none; }
+        .custom-select-wrapper.open .custom-options-container { display: block; }
+        .custom-option-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: all 0.2s; color: #333; font-size: 1rem; text-align: left; }
+        .custom-option-item:last-child { border-bottom: none; }
+        .custom-option-item:hover { background-color: var(--accent-color); color: #fff; }
+
+        .btn-primary { width: 100%; padding: 12px; background-color: var(--header-bg); color: white; border: none; border-radius: var(--radius-md); font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; transition: background 0.3s; display: inline-flex; justify-content: center; align-items: center; position: relative; }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-primary:hover { background-color: #D94854; }
+        .btn-primary:disabled { background-color: #9baaff; cursor: not-allowed; }
+        
+        .btn-refresh { background-color: #28a745 !important; }
+        .btn-refresh:hover { background-color: #218838 !important; }
+
+        .spinner { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; margin-right: 10px; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .input-wrapper { position: relative; margin-bottom: 15px; }
+        .input-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #999; cursor: pointer; }
+
+        #page-confirm-data { flex-direction: column; background-color: transparent; }
+        .conf-header-bar { background: var(--header-bg); color: white; padding: 15px 20px; font-weight: bold; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 5; }
+        .conf-content-wrapper { display: flex; flex: 1; overflow: hidden; flex-direction: column; position: relative; z-index: 2; }
+        .sidebar-left { width: 100%; background: white; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+        
+        .token-display { font-size: 1.8rem; letter-spacing: 5px; font-weight: bold; color: #00008B; text-align: center; padding: 15px; background: #f9f9f9; border-radius: var(--radius-md); border: 1px solid #eee; width: 100%; max-width: 300px; display: flex; justify-content: space-between; align-items: center; padding-right: 10px; overflow: hidden; }
+        
+        .btn-copy-token { background: transparent; border: none; cursor: pointer; color: #00008B !important; opacity: 0.6; padding: 5px; border-radius: 4px; display: flex; align-items: center; justify-content: center; margin-left: 10px; transition: all 0.2s ease; }
+        .btn-copy-token svg { stroke: #00008B !important; }
+        .btn-copy-token:hover { opacity: 1; background-color: rgba(0, 0, 139, 0.1); transform: scale(1.1); }
+
+        .confirm-main { flex: 1; padding: 20px; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; }
+        .data-card { width: 100%; max-width: 800px; background: white; border-radius: var(--radius-md); box-shadow: var(--card-shadow); display: flex; flex-direction: column; height: auto; min-height: 400px; overflow: visible; }
+        .data-card-header { padding: 15px 20px; background: #f9f9f9; border-bottom: 1px solid #eee; font-weight: bold; color: #00008B; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+        .data-card-body { padding: 30px; flex: 1; }
+        .data-list { display: flex; flex-direction: column; gap: 25px; }
+        .data-row { display: flex; flex-direction: column; }
+        .data-label { font-weight: 600; color: #666; margin-bottom: 8px; font-size: 0.95rem; }
+        .data-value { font-size: 1.1rem; color: #333; font-weight: 500; padding-bottom: 5px; border-bottom: 1px solid #333; width: 100%; word-wrap: break-word; }
+        .data-value input { border: none; background: transparent; font-size: 1rem; width: 100%; padding: 5px 0; color: #333; font-family: inherit; }
+        .data-value input:focus { outline: none; }
+        
+        .dob-container { display: flex; gap: 10px; width: 100%; }
+        .dob-container .custom-select-wrapper { flex: 1; }
+
+        #page-confirm-test { background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+        .confirm-test-modal { background: white; width: 100%; max-width: 450px; padding: 30px; border-radius: var(--radius-lg); text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .test-info-row { display: flex; justify-content: space-between; margin: 15px 0; border-bottom: 1px dashed #eee; padding-bottom: 10px; font-size: 0.9rem;}
+        .test-label { color: #666; }
+        .test-value { font-weight: bold; color: #333; text-align: right;}
+
+        #page-exam { background-color: transparent; height: 100vh; }
+        header { background-color: var(--header-bg); color: var(--header-text); height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); flex-shrink: 0; z-index: 20; position: relative; }
+        .header-brand { font-size: 1rem; font-weight: bold; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header-info { display: flex; gap: 15px; font-size: 0.85rem; align-items: center; }
+
+        .timer-box { background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 4px; font-weight: bold; min-width: 60px; text-align: center;}
+        .btn-nav-trigger { background: transparent; border: 1px solid rgba(255,255,255,0.5); color: white; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; white-space: nowrap; }
+
+        .container { display: flex; flex: 1; height: 0; overflow: hidden; position: relative; }
+        .panel-left { width: 350px; background-color: var(--panel-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; transition: width 0.3s ease; z-index: 5; }
+        
+        .wacana-header { background-color: #f8f9fa; padding: 12px 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; color: #00008B; text-transform: uppercase; font-size: 0.8rem; position: sticky; top: 0; z-index: 5; }
+        .wacana-content { padding: 20px; }
+        .wacana-text { font-size: 0.95rem; line-height: 1.6; text-align: justify; color: #444; white-space: pre-wrap; }
+
+        .panel-right { flex: 1; background-color: #fff; display: flex; flex-direction: column; padding: 0; overflow: hidden; position: relative; min-width: 0; z-index: 5; }
+        .scrollable-question-area { flex: 1; overflow-y: auto; padding: 20px 30px; scroll-behavior: smooth; }
+        .question-header { margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .question-number { font-weight: bold; font-size: 1.1rem; color: #00008B; }
+        .question-text { font-size: 1rem; line-height: 1.6; margin-bottom: 25px; color: #222; font-weight: normal; white-space: pre-wrap; }
+
+        .options-list { list-style: none; }
+        .option-item { display: flex; align-items: flex-start; margin-bottom: 12px; padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: #fff; }
+        .option-item:hover { background-color: #f5f5f5; border-color: #999; }
+        .option-item.selected { background-color: #e8e8e8; border-color: #333; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); }
+        .option-label { flex: 1; font-size: 0.95rem; color: var(--text-primary); cursor: pointer; line-height: 1.4; white-space: pre-wrap; }
+
+        .radio-custom, .checkbox-custom { margin-top: 4px; margin-right: 12px; width: 18px; height: 18px; border: 2px solid #999; border-radius: 50%; position: relative; flex-shrink: 0; background-color: #fff; }
+        .checkbox-custom { border-radius: 4px; }
+        
+        .option-item.selected .radio-custom { border-color: #555555; }
+        .option-item.selected .radio-custom::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 10px; height: 10px; background-color: #555555; border-radius: 50%; }
+        
+        .option-item.selected .checkbox-custom { border-color: #555555; background-color: #e0e0e0; }
+        .option-item.selected .checkbox-custom::after { content: '✔'; position: absolute; color: #000000; font-size: 14px; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; }
+
+        .tf-container { display: flex; gap: 15px; }
+        .tf-btn { flex: 1; padding: 20px 10px; border: 2px solid #ddd; border-radius: 8px; text-align: center; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: all 0.2s; background: #fff; }
+        .tf-btn.benar.selected { border-color: var(--success-color); background-color: #f6ffed; color: var(--success-color); }
+        .tf-btn.salah.selected { border-color: var(--danger-color); background-color: #fff1f0; color: var(--danger-color); }
+
+        .match-grid { display: flex; gap: 20px; width: 100%; margin-top: 10px; }
+        .match-col { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+        .match-header-item { font-size: 0.85rem; font-weight: 700; color: #555; text-transform: uppercase; background: #f4f6f8; padding: 10px; border-radius: 6px; text-align: center; margin-bottom: 5px; border-bottom: 2px solid #ddd; }
+        .match-item { padding: 12px 15px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 0.95rem; color: #333; background-color: #fff; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; min-height: 60px; user-select: none; word-break: break-word; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .match-item:hover { border-color: var(--accent-color); }
+        .match-item.active { border-color: var(--accent-color); background-color: #e6edff; box-shadow: 0 0 0 3px rgba(59, 101, 255, 0.2); transform: scale(1.02); z-index: 2; }
+        .match-item.ready { border-style: dashed; border-color: var(--accent-color); }
+        .match-item.ready:hover { background-color: #e6edff; }
+        .match-item.paired { background-color: #f8f9fa; border-color: #ddd; font-weight: 500; }
+        .match-helper { margin-top: 20px; padding: 12px 15px; background: #fffbe6; border-left: 4px solid #fcc419; font-size: 0.85rem; color: #555; border-radius: 4px; line-height: 1.5; }
+
+        .table-tf-complex { width: 100%; border-collapse: collapse; margin-top: 15px; background: #fff; }
+        .table-tf-complex th, .table-tf-complex td { border: 1px solid #000; padding: 12px 15px; vertical-align: middle; }
+        .table-tf-complex th { text-align: center; font-weight: bold; background-color: #fff; font-size: 1rem; }
+        .table-tf-complex .stmt-col { width: 60%; text-align: left; line-height: 1.5; font-size: 0.95rem; color: #222; }
+        .table-tf-complex .opt-col { width: 20%; text-align: center; }
+        
+        .table-tf-complex input[type="radio"] { 
+            transform: scale(1.5); 
+            cursor: pointer; 
+            accent-color: #555555;
+            margin: 0; 
+        }
+
+        .q-image-container { margin: 15px 0; text-align: center; }
+        .q-image { max-width: 100%; max-height: 350px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border: 1px solid #eee; }
+        .wacana-image { max-width: 100%; border-radius: 8px; margin-top: 15px; margin-bottom: 15px; border: 1px solid #eee; }
+        .option-image { max-width: 100%; max-height: 150px; border-radius: 4px; margin-top: 8px; display: block; border: 1px solid #f0f0f0; }
+
+        .footer-nav { padding: 15px 30px; border-top: 1px solid #eee; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0; }
+        .nav-btn { padding: 10px 20px; border: none; border-radius: 6px; font-size: 0.9rem; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.2s; flex: 1; white-space: nowrap; min-width: 0; }
+        .nav-btn:active { opacity: 0.8; }
+        .btn-prev { background-color: #f20c0c; color: #fff; }
+        .btn-doubt { background-color: #faf202; color: #856404; border: 1px solid #ffeeba; }
+        .btn-doubt.active { background-color: #ffc107; color: #000; border-color: #ffc107; }
+        .btn-next { background-color: #3535f2; color: #fff; }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 20px;}
+        .modal.show { display: flex; }
+        .modal-content { background-color: #fff; padding: 0; border-radius: 8px; width: 100%; max-width: 500px; display: flex; flex-direction: column; max-height: 90vh; box-shadow: 0 5px 15px rgba(0,0,0,0.3);}
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0; padding: 15px 20px; border-bottom: 1px solid #eee;}
+        .modal-body { overflow-y: auto; padding: 20px; }
+        .nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(45px, 1fr)); gap: 10px; }
+        .nav-box { width: 100%; aspect-ratio: 1; border: 1px solid #ccc; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; font-size: 0.9rem; transition: background-color .15s, border-color .15s, transform .15s; user-select: none; }
+        .nav-box:hover { border-color: #3535f2; }
+        .nav-box.answered { background-color: #d9f7be; color: #135200; border-color: #95de64; }
+        .nav-box.doubt { background-color: #ffe58f; color: #614700; border-color: #ffc53d; }
+        .nav-box.active { border: 2px solid #3535f2; font-weight: 700; transform: scale(1.05); box-shadow: 0 0 0 2px rgba(53,53,242,.15); }
+
+        .panel-nav { width: 240px; background-color: var(--panel-bg); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; padding: 15px; z-index: 5; }
+        .panel-nav-title { font-weight: 800; font-size: 0.85rem; letter-spacing: .5px; text-transform: uppercase; color: #00008B; padding-bottom: 8px; border-bottom: 1px solid #cbd5e1; margin-bottom: 10px; }
+        .nav-summary { font-size: 0.8rem; color: #555; line-height: 1.7; margin-bottom: 12px; }
+        .nav-summary strong { color: #222; }
+        #nav-grid-side { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        #nav-grid-side .nav-box { font-size: 0.85rem; }
+        .nav-legend { margin-top: 16px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 0.72rem; color: #666; display: flex; flex-direction: column; gap: 6px; }
+        .nav-legend span { display: flex; align-items: center; gap: 8px; }
+        .nav-legend i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #ccc; background: #fff; display: inline-block; flex-shrink: 0; }
+        .nav-legend i.lg-answered { background: #d9f7be; border-color: #95de64; }
+        .nav-legend i.lg-doubt { background: #ffe58f; border-color: #ffc53d; }
+        .nav-legend i.lg-active { border: 2px solid #3535f2; }
+        @media (max-width: 768px) { .panel-nav { display: none; } }
+        @media (min-width: 769px) { .btn-nav-trigger { display: none; } }
+
+        #result-page { align-items: center; justify-content: flex-start; padding: 20px; overflow-y: auto; background-color: transparent; }
+        .result-card { background: white; border-radius: var(--radius-lg); box-shadow: var(--card-shadow); padding: 30px 20px; width: 100%; max-width: 800px; text-align: center; margin-top: 20px; margin-bottom: 40px; position: relative; z-index: 2; }
+        .score-big { font-size: 3.5rem; font-weight: bold; color: var(--header-bg); line-height: 1.2; }
+        .detail-table { width: 100%; border-collapse: collapse; margin-top: 20px; text-align: left; min-width: 600px; }
+        .detail-table th { background-color: #f8f9fa; padding: 12px; border-bottom: 2px solid #ddd; font-size: 0.85rem; color: #555; text-align: left;}
+        .detail-table td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.85rem; vertical-align: top; text-align: left; }
+        .badge-correct { color: var(--success-color); font-weight: bold; display: inline-block; padding: 2px 8px; background: #f6ffed; border-radius: 4px; font-size: 0.75rem;}
+        .badge-wrong { color: var(--danger-color); font-weight: bold; display: inline-block; padding: 2px 8px; background: #fff1f0; border-radius: 4px; font-size: 0.75rem;}
+        .btn-action { margin-top: 20px; padding: 12px 30px; background-color: var(--header-bg); color: white; border: none; border-radius: 5px; font-size: 1rem; cursor: pointer; }
+        .score-status { margin-top: 10px; font-size: 1.2rem; font-weight: bold; padding: 5px 15px; border-radius: 20px; display: inline-block; }
+        .status-cheat { background-color: #ffeeba; color: #856404; border: 1px solid #ffeeba; }
+
+        @media (max-width: 768px) {
+            #page-confirm-data .sidebar-left { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; padding: 15px; }
+            .sidebar-left h3 { margin: 0; font-size: 1rem; }
+            .token-display { font-size: 1.2rem; width: auto; margin: 0; padding: 5px 10px; min-width: 140px; }
+            .confirm-main { padding: 10px; align-items: stretch; } 
+            .data-card { width: 100%; max-width: 100%; height: auto; max-height: 80vh; overflow-y: auto; }
+            .data-label { font-size: 0.85rem; margin-bottom: 5px; }
+            .data-value { font-size: 0.95rem; } 
+            .container { flex-direction: column; }
+            .panel-left { width: 100%; height: auto; max-height: 30vh; border-right: none; border-bottom: 1px solid var(--border-color); }
+            .wacana-header { padding: 8px 15px; cursor: pointer; background: #f0f4ff; display: flex; justify-content: space-between; align-items: center; }
+            .wacana-header::after { content: '▼'; font-size: 0.7rem; transition: transform 0.3s; }
+            .panel-left.collapsed .wacana-content { display: none; }
+            .panel-left.collapsed .wacana-header::after { transform: rotate(-90deg); }
+            .panel-right { height: 100%; }
+            .scrollable-question-area { padding: 15px; }
+            .header-info span:not(.timer-box):not(.btn-nav-trigger) { display: none; }
+            .header-brand { font-size: 0.9rem; }
+            .footer-nav { padding: 10px 15px; gap: 8px; }
+            .nav-btn { padding: 10px 5px; font-size: 0.85rem; }
+            .result-card { padding: 15px; margin-top: 10px; }
+            .score-big { font-size: 3rem; }
+            .q-image { max-height: 250px; }
+            .option-image { max-height: 100px; }
+            .table-tf-complex th, .table-tf-complex td { padding: 8px 5px; font-size: 0.85rem; }
+            .table-tf-complex input[type="radio"] { transform: scale(1.2); }
+            .match-grid { flex-direction: column; gap: 25px; }
+            .match-col { gap: 8px; }
+        }
+
+        @media (max-width: 480px) {
+            .selection-card, .login-card { padding: 20px; width: 95%; }
+            .btn-nav-trigger { padding: 5px; font-size: 0.75rem; }
+            .nav-btn span { display: none; } 
+            .nav-btn.btn-prev::before { content: '◀'; }
+            .nav-btn.btn-next::after { content: '▶'; }
+            .btn-doubt { font-size: 0.8rem; }
+            .option-item { padding: 10px; }
+            .option-label { font-size: 0.9rem; }
+            .question-text { font-size: 0.95rem; }
+            .data-card-body { padding: 20px 15px; }
+        }
+
+        @media (min-width: 769px) {
+            .conf-content-wrapper { flex-direction: row; }
+            .sidebar-left { width: 300px; border-right: 1px solid var(--border-color); border-bottom: none; align-items: flex-start; }
+            .token-display { margin: 0 auto 20px auto; }
+        }
+        
+        .dob-container .custom-options-container {
+          top: auto;
+          bottom: calc(100% + 4px);
+          box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+        }
+
+        .corner-label-img {
+            position: absolute;
+            top: 13px;
+            right: 13px;
+            width: 130px;
+            height: auto;
+            z-index: 10;
+        }
+
+        @media (max-width: 480px) {
+            .corner-label-img {
+                width: 90px;
+                top: 15px;
+                right: 15px;
+            }
+        }
+
+        .option-label b, 
+        .option-label strong,
+        .option-item b,
+        .option-item strong {
+            font-weight: normal !important;
+        }
+
+        body {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        img, a { -webkit-user-drag: none; user-drag: none; }
+
+        input[type="text"], input[type="password"], textarea {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+        .content-blurred {
+            filter: blur(15px) grayscale(100%);
+            opacity: 0.2;
+            pointer-events: none;
+            user-select: none;
+            transition: all 0.2s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="page-selection" class="app-page active">
+        <div class="selection-card">
+            <img src="https://lh3.googleusercontent.com/d/1-zYVVggTokRqbwUrMH1QfCjKxteoPGYl" class="corner-label-img" alt="Dokumen Sangat Rahasia">
+            <div class="selection-icon">
+                <img src="https://lh3.googleusercontent.com/d/1pM2DMV8CAyOG3E8QY272_C6N6UsgWab9" alt="Logo Kemdikdasmen" style="width: 75px; height: auto;">
+            </div>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="https://lh3.googleusercontent.com/d/1cfEYEEY_FdbUlHJ728oZc6PgGfaIVj1m" alt="TRY OUT TKA-TKAD" style="max-width: 90%; height: auto; display: block; margin: 0 auto;">
+            </div>
+            
+            <div class="form-group">
+                <label>Jenjang Pendidikan</label>
+                <select id="sel-jenjang" class="form-control" onchange="updateJenisMapel()">
+                    <option value="">-- Memuat Data --</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Jenis Mata Pelajaran</label>
+                <select id="sel-jenis" class="form-control" onchange="updateMapel()" disabled>
+                    <option value="">-- Pilih Jenis --</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Mata Pelajaran</label>
+                <select id="sel-mapel" class="form-control" disabled>
+                    <option value="">-- Pilih Mata Pelajaran --</option>
+                </select>
+            </div>
+
+            <button class="btn-primary" onclick="goToLogin()">Mulai Tryout</button>
+        </div>
+        <div style="margin-top:20px; font-size:0.8rem; color:#666; font-weight: 500;">Copyright © 2026 Computer Based Test. All rights reserved.</div>
+    </div>
+
+    <div id="page-login" class="app-page">
+        <div class="login-card">
+          <img src="https://lh3.googleusercontent.com/d/1-zYVVggTokRqbwUrMH1QfCjKxteoPGYl" class="corner-label-img" alt="Dokumen Sangat Rahasia">
+          <div class="selection-icon">
+            <img src="https://lh3.googleusercontent.com/d/1pM2DMV8CAyOG3E8QY272_C6N6UsgWab9" alt="Logo Kemdikdasmen" style="width: 75px; height: auto;">
+        </div>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="https://lh3.googleusercontent.com/d/1cfEYEEY_FdbUlHJ728oZc6PgGfaIVj1m" alt="TRY OUT TKA-TKAD" style="max-width: 90%; height: auto; display: block; margin: 0 auto;">
+            </div>
+            <div style="text-align:center; margin-bottom:30px; color:#666; font-size:0.9rem;">
+                Silakan login menggunakan Username dan Password Anda.
+            </div>
+            
+            <div class="form-group">
+                <label>Username</label>
+                <div class="input-wrapper">
+                    <input type="text" id="login-username" class="form-control" placeholder="Username">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="input-wrapper">
+                  <input type="password" id="login-password" class="form-control" placeholder="Password">
+                  <span class="input-icon" onclick="togglePassword()">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8a99b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                          <line x1="1" y1="1" x2="23" y2="23"></line>
+                      </svg>
+                  </span>
+              </div>
+            </div>
+
+            <button class="btn-primary" id="btn-login" onclick="processLogin()">Login</button>
+        </div>
+    </div>
+
+    <div id="page-confirm-data" class="app-page">
+        <div class="conf-header-bar">
+            <span>
+                <img src="https://lh3.googleusercontent.com/d/1pM2DMV8CAyOG3E8QY272_C6N6UsgWab9" alt="Logo" style="height: 40px; vertical-align: middle; margin-right: 10px;">
+                Computer Based Test
+            </span>
+            <span>Try Out TKA-TKAD Dikpora Bantul</span>
+        </div>
+
+        <div class="conf-content-wrapper">
+            <div class="sidebar-left">
+                <h3 style="margin:0; font-size:1rem;">Token Akses</h3>
+                <div class="token-display" id="display-token">
+                    LOADING...
+                    <button class="btn-copy-token" onclick="copyToken()" title="Salin Token">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    </button>
+                </div>
+                <button class="btn-primary btn-refresh" style="width:auto; padding:8px 15px; margin-top:10px; font-size:0.9rem;" onclick="refreshToken()">Refresh</button>
+            </div>
+
+            <div class="confirm-main">
+                <div class="data-card">
+                    <div class="data-card-header">Konfirmasi data Peserta</div>
+                    
+                    <div class="data-card-body">
+                        <div class="data-list">
+                            <div class="data-row">
+                                <div class="data-label">Kode NISN</div>
+                                <div class="data-value" id="conf-nisn">-</div>
+                            </div>
+
+                            <div class="data-row">
+                                <div class="data-label">Nama Peserta</div>
+                                <div class="data-value" id="conf-nama">-</div>
+                            </div>
+
+                            <div class="data-row">
+                                <div class="data-label">Jenis Kelamin</div>
+                                <div class="data-value" id="conf-jk">-</div>
+                            </div>
+
+                            <div class="data-row">
+                                <div class="data-label">Mata Ujian</div>
+                                <div class="data-value" id="conf-mapel">-</div>
+                            </div>
+
+                            <div class="data-row">
+                                <div class="data-label">Tanggal Lahir</div>
+                                <div class="data-value">
+                                    <div class="dob-container">
+                                        <select id="dob-day" class="form-control"><option value="">Tgl</option></select>
+                                        <select id="dob-month" class="form-control"><option value="">Bln</option></select>
+                                        <select id="dob-year" class="form-control"><option value="">Thn</option></select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="data-row">
+                                <div class="data-label">Token (Input)</div>
+                                <div class="data-value">
+                                    <input type="text" id="input-token" placeholder="Masukkan Token">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="padding:15px; text-align:right; border-top:1px solid #eee;">
+                        <button class="btn-primary" style="width:auto; padding-left:30px; padding-right:30px;" onclick="processDataConfirm()">Submit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-confirm-test" class="app-page">
+        <div class="confirm-test-modal">
+            <h2 style="margin-bottom:20px; color:#0056b3;">Konfirmasi Tes</h2>
+            
+            <div class="test-info-row">
+                <span class="test-label">Nama Tes</span>
+                <span class="test-value" id="tes-mapel">-</span>
+            </div>
+            <div class="test-info-row">
+                <span class="test-label">Status</span>
+                <span class="test-value" style="color:green;">Tes Baru</span>
+            </div>
+            <div class="test-info-row">
+                <span class="test-label">Waktu</span>
+                <span class="test-value" id="tes-time">-</span>
+            </div>
+            <div class="test-info-row">
+                <span class="test-label">Durasi</span>
+                <span class="test-value" id="tes-durasi">-</span>
+            </div>
+
+            <div style="margin-top:30px;">
+                <button class="btn-primary" onclick="startExam()">Mulai</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-exam" class="app-page">
+        <header>
+            <div class="header-brand">
+                <img src="https://lh3.googleusercontent.com/d/1pM2DMV8CAyOG3E8QY272_C6N6UsgWab9" alt="Logo Kemdikbud" style="height: 40px; margin-right: 10px; vertical-align: middle;">
+                Computer Based Test
+            </div>
+            <div class="header-info">
+                <span class="mobile-hide">Peserta: <strong id="exam-user-name">-</strong></span>
+                <div class="timer-box" id="timer">00:00</div>
+                <button class="btn-nav-trigger" id="nav-btn-trigger" onclick="toggleNavModal()">Daftar Soal</button>
+            </div>
+        </header>
+
+        <div class="container">
+            <aside class="panel-left" id="wacana-panel">
+                <div class="wacana-header" onclick="toggleWacana()">
+                    <span>Wacana / Ilustrasi</span>
+                </div>
+                <div class="wacana-content">
+                    <div class="wacana-text" id="wacana-text">
+                        Wacana akan muncul di sini jika ada.
+                    </div>
+                </div>
+            </aside>
+
+            <main class="panel-right">
+                <div class="scrollable-question-area">
+                    <div class="question-header">
+                        <span class="question-number" id="q-number">Soal No. 1</span>
+                        <span style="font-size: 0.75rem; color: #999; text-transform: uppercase; font-weight: bold; background:#f0f0f0; padding:2px 8px; border-radius:4px;" id="q-type-badge">Tipe</span>
+                    </div>
+
+                    <div class="question-text" id="q-text">
+                        Loading question...
+                    </div>
+
+                    <div id="options-container"></div>
+                </div>
+
+                <div class="footer-nav">
+                    <button class="nav-btn btn-prev" id="btn-prev" onclick="prevQuestion()">← <span>Sebelumnya</span></button>
+                    <button class="nav-btn btn-doubt" id="btn-doubt" onclick="toggleDoubt()">? Ragu-Ragu</button>
+                    <button class="nav-btn btn-next" id="btn-next" onclick="nextQuestion()"><span>Selanjutnya</span> →</button>
+                </div>
+            </main>
+
+            <aside class="panel-nav" id="panel-nav">
+                <div class="panel-nav-title">Nomor Soal</div>
+                <div class="nav-summary">
+                    Jumlah soal: <strong id="nav-total">0</strong><br>
+                    Terjawab: <strong id="nav-answered">0</strong> &nbsp;|&nbsp; Belum: <strong id="nav-unanswered">0</strong><br>
+                    Ragu-ragu: <strong id="nav-doubt">0</strong>
+                </div>
+                <div class="nav-grid" id="nav-grid-side"></div>
+                <div class="nav-legend">
+                    <span><i></i> Belum dijawab</span>
+                    <span><i class="lg-answered"></i> Sudah dijawab</span>
+                    <span><i class="lg-doubt"></i> Ragu-ragu</span>
+                    <span><i class="lg-active"></i> Soal yang sedang dibuka</span>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="result-page" class="app-page">
+        <div class="result-card">
+            <h2 style="margin-bottom: 20px; color: var(--text-primary);">Hasil Ujian</h2>
+            
+            <div style="margin: 20px 0; padding: 15px; background-color: #e6f7eb; color: #00a65a; border-radius: 8px; border: 1px solid #b3e6c9; font-size: 1.1rem; font-weight: 500;">
+                Ujian anda telah selesai. Nilai tersimpan pada database system.
+            </div>
+
+            <div class="score-display" style="display: none;">
+                <div class="score-label">Nilai Akhir Anda</div>
+                <div class="score-big" id="final-score">0</div>
+                <div id="pass-status" class="score-status" style="display:none;">-</div>
+            </div>
+
+            <div style="display: none; text-align: left; margin-top: 30px;">
+                <h3 style="border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">Rincian Jawaban</h3>
+                <div class="table-responsive">
+                    <table class="detail-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">No</th>
+                                <th>Tipe</th>
+                                <th>Jawaban Anda</th>
+                                <th>Kunci Jawaban</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="result-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <button class="btn-action" onclick="restartExam()">Selesai & Keluar</button>
+        </div>
+    </div>
+
+    <div id="nav-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Navigasi Soal</div>
+                <span class="close-btn" style="font-size:24px; cursor:pointer;" onclick="toggleNavModal()">×</span>
+            </div>
+            <div class="modal-body">
+                <div class="nav-grid" id="nav-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI KLIEN SUPABASE (ISI URL & ANON KEY PROJECT SUPABASE ANDA)
+        // =========================================================================
+        const SUPABASE_CONFIG = {
+            SUPABASE_URL: "https://rhugxyxkkdunzioihovv.supabase.co",
+            SUPABASE_ANON_KEY: "sb_publishable_14-xNdnV03x2wTMA5Of4Bw__K8c_DQr"
+        };
+
+        let sb = null;
+        function initSupabaseClient() {
+            if (sb) return sb;
+            if (!window.supabase || !window.supabase.createClient) {
+                console.error("SDK @supabase/supabase-js gagal dimuat.");
+                return null;
+            }
+            if (!SUPABASE_CONFIG.SUPABASE_URL || SUPABASE_CONFIG.SUPABASE_URL.includes("GANTI-DENGAN")) {
+                console.warn("⚠️ Harap isi SUPABASE_URL dan SUPABASE_ANON_KEY pada objek SUPABASE_CONFIG.");
+            }
+            sb = window.supabase.createClient(
+                SUPABASE_CONFIG.SUPABASE_URL,
+                SUPABASE_CONFIG.SUPABASE_ANON_KEY,
+                {
+                    realtime: { params: { eventsPerSecond: 10 } },
+                    auth: { persistSession: false }
+                }
+            );
+            return sb;
+        }
+        initSupabaseClient();
+
+        // =========================================================================
+        // 2. VARIABEL GLOBAL & MANAJEMEN CHANNEL REALTIME
+        // =========================================================================
+        let educationData = {};
+        let userSelection = { jenjang: "", jenis: "", mapel: "", durasi: 60, status: "" };
+        let currentUserData = {}; 
+        let currentToken = "";
+        let questions = []; 
+        let isExamActive = false; 
+        let isViolated = false; 
+        const rawUA = navigator.userAgent || "";
+        const isUsingSEB = /SafeExamBrowser/i.test(rawUA) && (window.location.protocol === "file:" || !window.chrome || !!window.seb);
+        const isChromebook = /CrOS/i.test(navigator.userAgent);
+        let lastCheatWarningAt = 0;
+        let activeMatchLeft = null;
+
+        // Channel Realtime Supabase (auto-cleanup saat pindah halaman/logout)
+        let tokenRealtimeChannel = null;
+        let examRealtimeChannel = null;
+
+        // Debounce & Batch Queue untuk penyimpanan jawaban real-time ringan
+        const answerDebounceTimers = {};
+        const pendingDetailBatch = new Map();
+        let batchFlushTimer = null;
+        let isFlushingBatch = false;
+        
+        let currentState = {
+            index: 0,
+            answers: {},
+            doubts: {},
+            time: 0,
+            targetEndTime: null,
+            timerInterval: null
+        };
+
+        const elQNumber = document.getElementById('q-number');
+        const elQType = document.getElementById('q-type-badge');
+        const elQText = document.getElementById('q-text');
+        const elOptionsContainer = document.getElementById('options-container');
+        const elNavGrid = document.getElementById('nav-grid');
+        const elTimer = document.getElementById('timer');
+        const btnDoubt = document.getElementById('btn-doubt');
+        const elModal = document.getElementById('nav-modal');
+        const elResultPage = document.getElementById('result-page');
+        const elFinalScore = document.getElementById('final-score');
+        const elPassStatus = document.getElementById('pass-status');
+        const elResultTbody = document.getElementById('result-tbody');
+
+        const getLeftText = (p) => {
+            if (!p) return "";
+            if (typeof p !== 'object') return String(p).trim();
+            for (let k in p) {
+                let lower = k.toLowerCase().trim();
+                if (lower === 'pertanyaan' || lower === 'soal' || lower.includes('soal / pernyataan') || lower.includes('soal/pernyataan') || lower === 'left' || lower === 'pernyataan') {
+                    if (p[k] !== undefined && p[k] !== null) return String(p[k]).trim();
+                }
+            }
+            return String(p.text || p.statement || "").trim();
+        };
+
+        const getRightText = (p) => {
+            if (!p) return "";
+            if (typeof p !== 'object') return "";
+            for (let k in p) {
+                let lower = k.toLowerCase().trim();
+                if (lower === 'pilihan jawaban' || lower.includes('tampil di siswa') || lower === 'opsi' || lower === 'pilihan' || lower === 'middle') {
+                    if (p[k] !== undefined && p[k] !== null) return String(p[k]).trim();
+                }
+            }
+            for (let k in p) {
+                let lower = k.toLowerCase().trim();
+                if (lower === 'opsi acak' || lower === 'teks kanan') {
+                    if (p[k] !== undefined && p[k] !== null) return String(p[k]).trim();
+                }
+            }
+            return String(p.status || p.benar_salah || "").trim();
+        };
+
+        const getCorrectAnswerText = (p) => {
+            if (!p) return "";
+            if (typeof p !== 'object') return "";
+            for (let k in p) {
+                let lower = k.toLowerCase().trim();
+                if (lower === 'kunci jawaban' || lower === 'jawaban' || lower === 'kunci' || lower === 'answer' || lower === 'correct' || lower === 'right') {
+                    if (p[k] !== undefined && p[k] !== null) return String(p[k]).trim();
+                }
+            }
+            return getRightText(p);
+        };
+
+        // =========================================================================
+        // 3. DETEKSI RELOAD & ANTI-CHEATING (TERHUBUNG KE SUPABASE)
+        // =========================================================================
+        async function checkForReloadViolation() {
+            try {
+                if (sessionStorage.getItem('CBT_EXAM_ACTIVE') !== 'true') return;
+
+                const username = sessionStorage.getItem('CBT_USERNAME');
+                sessionStorage.removeItem('CBT_EXAM_ACTIVE');
+
+                if (username && sb) {
+                    const prevCount = parseInt(sessionStorage.getItem('CBT_CHEAT_COUNT') || '0', 10) + 1;
+                    sessionStorage.setItem('CBT_CHEAT_COUNT', String(prevCount));
+                    await sb.rpc('cbt_peserta_api', {
+                        p_action: 'catat_pelanggaran',
+                        p_payload: {
+                            username: username,
+                            jumlah: prevCount,
+                            keterangan: 'Halaman dimuat ulang saat ujian berlangsung'
+                        }
+                    });
+                }
+
+                setTimeout(function() {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Halaman Dimuat Ulang',
+                        text: 'Terdeteksi halaman dimuat ulang saat ujian berlangsung. Silakan login kembali untuk melanjutkan.',
+                        confirmButtonColor: '#d33'
+                    });
+                }, 500);
+            } catch (e) {
+                console.warn('checkForReloadViolation error:', e);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            try { checkForReloadViolation(); } catch (e) { console.warn(e); }
+
+            initCustomDropdown('sel-jenjang');
+            initCustomDropdown('sel-jenis');
+            initCustomDropdown('sel-mapel');
+            
+            loadSelectionData();
+        });
+
+        function isFullscreen() {
+            return !!(document.fullscreenElement || 
+                      document.webkitFullscreenElement || 
+                      document.mozFullScreenElement || 
+                      document.msFullscreenElement);
+        }
+
+        function enterFullScreen() {
+            var docElm = document.documentElement;
+            var req = docElm.requestFullscreen || 
+                      docElm.webkitRequestFullScreen || 
+                      docElm.mozRequestFullScreen || 
+                      docElm.msRequestFullscreen;
+            if (req) {
+                req.call(docElm).catch(function(err) {
+                    console.warn("Fullscreen dicegah oleh browser, menunggu interaksi user:", err.message);
+                });
+            }
+        }
+
+        function exitFullScreen() {
+            try {
+                if (isFullscreen()) {
+                    var exit = document.exitFullscreen || 
+                                document.webkitExitFullscreen || 
+                                document.mozCancelFullScreen || 
+                                document.msExitFullscreen;
+                    if (exit) exit.call(document);
+                }
+            } catch (e) {
+                console.warn("Fullscreen exit error:", e);
+            }
+        }
+
+        function setContentVisibility(visible) {
+            const examContainer = document.getElementById('page-exam');
+            if (!examContainer) return;
+            if (visible) {
+                examContainer.classList.remove('content-blurred');
+            } else {
+                examContainer.classList.add('content-blurred');
+            }
+        }
+
+        async function triggerCheatWarning(message) {
+            if (!isExamActive || isViolated) return;
+
+            const now = Date.now();
+            if (now - lastCheatWarningAt < 2000) return;
+            lastCheatWarningAt = now;
+            
+            let currentCheats = parseInt(sessionStorage.getItem('CBT_CHEAT_COUNT') || '0', 10) + 1;
+            sessionStorage.setItem('CBT_CHEAT_COUNT', String(currentCheats));
+
+            if (sb && currentUserData && currentUserData.username) {
+                try {
+                    const { data } = await sb.rpc('cbt_peserta_api', {
+                        p_action: 'catat_pelanggaran',
+                        p_payload: {
+                            username: currentUserData.username,
+                            jumlah: currentCheats,
+                            keterangan: message
+                        }
+                    });
+                    if (data && typeof data.pelanggaran === 'number') {
+                        currentCheats = data.pelanggaran;
+                        sessionStorage.setItem('CBT_CHEAT_COUNT', String(currentCheats));
+                    }
+                } catch (err) {
+                    console.warn('Gagal sinkron pelanggaran ke Supabase:', err);
+                }
+            }
+
+            setContentVisibility(false);
+
+            if (currentCheats < 3) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: `PERINGATAN KECURANGAN (${currentCheats}/3)`,
+                    text: message + ` (Peringatan ke-${currentCheats}). Jika mencapai 3 kali, Anda otomatis DIDISKUALIFIKASI!`,
+                    confirmButtonText: 'Kembali ke Ujian',
+                    confirmButtonColor: '#d33',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                }).then(() => {
+                    if (!isUsingSEB && !isFullscreen()) enterFullScreen();
+                    setTimeout(() => setContentVisibility(true), 400); 
+                });
+            } else {
+                handleCheating("Anda telah melakukan pelanggaran sebanyak 3 kali (berpindah tab/keluar layar penuh/buka aplikasi lain).");
+            }
+        }
+
+        function handleCheating(message) {
+            if (isViolated) return;
+            isViolated = true;
+            isExamActive = false;
+            sessionStorage.removeItem('CBT_EXAM_ACTIVE');
+            sessionStorage.removeItem('CBT_USERNAME'); 
+            sessionStorage.removeItem('CBT_CHEAT_COUNT');
+            
+            if (currentState.timerInterval) clearInterval(currentState.timerInterval);
+
+            Swal.fire({
+                icon: 'error',
+                title: 'DISKUALIFIKASI!',
+                text: message + ' Ujian dihentikan dan jawaban Anda dikumpulkan secara paksa.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Lihat Hasil'
+            }).then(() => {
+                calculateScore(true);
+            });
+        }
+
+        setInterval(function() {
+            if (isExamActive && !isViolated && !isUsingSEB) {
+                const before = new Date().getTime();
+                debugger; 
+                const after = new Date().getTime();
+                if (after - before > 100) {
+                    handleCheating("Aktivitas ilegal terdeteksi: Developer Tools / Inspect Element terbuka!");
+                    return;
+                }
+
+                if (!Swal.isVisible()) {
+                    const isFullscreenNow = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement;
+                    
+                    if (!isFullscreenNow) {
+                        setContentVisibility(false);
+                        triggerCheatWarning("Layar tidak penuh (Fullscreen dipaksa berhenti)!");
+                    } else if (!document.hasFocus()) {
+                        setContentVisibility(false);
+                        triggerCheatWarning("Fokus layar diretas atau hilang!");
+                    }
+                    if (isChromebook && isFullscreenNow) {
+                        let widthDiff = screen.availWidth - window.innerWidth;
+                        let heightDiff = screen.availHeight - window.innerHeight;
+                        
+                        if (widthDiff > 150 || heightDiff > 150) {
+                            setContentVisibility(false);
+                            triggerCheatWarning("Terdeteksi upaya manipulasi ukuran layar atau Split Screen pada Chromebook!");
+                        }
+                    }
+                }
+            }
+        }, 2000);
+
+        document.addEventListener("visibilitychange", function() {
+            if (isUsingSEB) return;
+            if (document.hidden && isExamActive && !isViolated) {
+                triggerCheatWarning("Anda terdeteksi membuka tab baru atau menyembunyikan halaman ujian.");
+            }
+        });
+
+        document.addEventListener('fullscreenchange', function() {
+            if (isUsingSEB) return; 
+            setTimeout(() => {
+                if (!document.fullscreenElement && isExamActive && !isViolated && !Swal.isVisible()) {
+                    setContentVisibility(false);
+                    triggerCheatWarning("Anda terdeteksi keluar dari mode layar penuh.");
+                }
+            }, 200);
+        });
+
+        window.addEventListener('blur', function() {
+            if (isUsingSEB) return;
+            if (isExamActive && !isViolated && !Swal.isVisible()) {
+                setContentVisibility(false);
+                triggerCheatWarning("Fokus layar hilang! Anda terdeteksi membuka aplikasi atau jendela lain.");
+            }
+        });
+
+        document.addEventListener('mouseleave', function(e) {
+            if (isUsingSEB) return;
+            if (isExamActive && !isViolated && !Swal.isVisible()) {
+                if (e.clientY <= 0 || e.clientY >= window.innerHeight - 5) {
+                    setContentVisibility(false);
+                    triggerCheatWarning("Kursor terdeteksi keluar dari area ujian!");
+                }
+            }
+        });
+
+        document.addEventListener('contextmenu', function(e) {
+            if (isExamActive) e.preventDefault();
+        });
+
+        ['dragstart', 'drag', 'dragover', 'drop', 'selectstart'].forEach(function(evt) {
+            document.addEventListener(evt, function(e) {
+                if (!isExamActive) return;
+                var t = e.target;
+                if (evt === 'selectstart' && t && t.closest && t.closest('input, textarea')) return;
+                e.preventDefault();
+            });
+        });
+
+        document.addEventListener('copy', function(e) { if (isExamActive) e.preventDefault(); });
+        document.addEventListener('cut', function(e) { if (isExamActive) e.preventDefault(); });
+        document.addEventListener('paste', function(e) { if (isExamActive) e.preventDefault(); });
+
+        document.addEventListener('keydown', function(e) {
+            if (!isExamActive) return;
+
+            if (e.key.startsWith('F') || e.key === 'Escape') {
+                if (!isUsingSEB) e.preventDefault();
+                if (e.key === 'F11' || e.key === 'F12') {
+                    triggerCheatWarning(`Peringatan! Dilarang menekan tombol ${e.key}.`);
+                }
+            }
+
+            if (e.ctrlKey || e.metaKey || e.altKey) {
+                const blockedKeys = ['c', 'v', 'x', 'p', 'u', 's', 'i', 'j', 'a', 'f', 't', 'n', 'w', 'Tab', 'r'];
+                if (blockedKeys.includes(e.key.toLowerCase())) {
+                    e.preventDefault();
+                    triggerCheatWarning(`Peringatan! Kombinasi tombol tersebut tidak diizinkan selama ujian.`);
+                }
+            }
+            
+            if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+                e.preventDefault();
+                if (navigator.clipboard) navigator.clipboard.writeText(''); 
+                triggerCheatWarning("Dilarang melakukan tangkapan layar (Screenshot)!");
+            }
+        });
+
+        document.addEventListener('click', function() {
+            if (isExamActive && !isViolated && !isUsingSEB) {
+                if (!isFullscreen() && !Swal.isVisible()) {
+                    enterFullScreen();
+                }
+            }
+        });
+
+        // =========================================================================
+        // 4. NAVIGASI HALAMAN & AUTO-CLEANUP REALTIME CHANNEL
+        // =========================================================================
+        function cleanupAllRealtimeChannels() {
+            stopTokenListener();
+            stopExamRealtimeListeners();
+        }
+
+        function switchPage(pageId) {
+            if (pageId !== 'page-confirm-data') {
+                stopTokenListener();
+            }
+            if (pageId !== 'page-exam') {
+                stopExamRealtimeListeners();
+            }
+            document.querySelectorAll('.app-page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        window.addEventListener('beforeunload', function() {
+            cleanupAllRealtimeChannels();
+        });
+
+        function initCustomDropdown(selectId) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            let existingWrapper = select.nextElementSibling;
+            if (existingWrapper && existingWrapper.classList.contains('custom-select-wrapper')) {
+                existingWrapper.remove();
+            }
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'custom-select-wrapper';
+
+            const trigger = document.createElement('div');
+            trigger.className = `custom-select-trigger ${select.disabled ? 'disabled' : ''}`;
+            
+            let selectedText = select.options.length > 0 ? select.options[select.selectedIndex].text : '-- Memuat Data --';
+            trigger.innerHTML = `<span>${selectedText}</span><span style="color:#999; font-size:12px;">▼</span>`;
+
+            const optionsContainer = document.createElement('div');
+            optionsContainer.className = 'custom-options-container';
+
+            Array.from(select.options).forEach(opt => {
+                const item = document.createElement('div');
+                item.className = 'custom-option-item';
+                item.innerText = opt.text;
+                
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (select.disabled) return;
+                    
+                    select.value = opt.value;
+                    trigger.querySelector('span').innerText = opt.text;
+                    wrapper.classList.remove('open');
+                    
+                    select.dispatchEvent(new Event('change'));
+                });
+                optionsContainer.appendChild(item);
+            });
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (select.disabled) return;
+                
+                document.querySelectorAll('.custom-select-wrapper').forEach(el => {
+                    if (el !== wrapper) el.classList.remove('open');
+                });
+                wrapper.classList.toggle('open');
+            });
+
+            wrapper.appendChild(trigger);
+            wrapper.appendChild(optionsContainer);
+            select.parentNode.insertBefore(wrapper, select.nextSibling);
+        }
+
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.custom-select-wrapper').forEach(el => el.classList.remove('open'));
+        });
+
+        // =========================================================================
+        // 5. MIGRASI KE SUPABASE RPC & QUERY
+        // =========================================================================
+
+        // 5A. Load Jenjang, Jenis & Mapel via RPC cbt_peserta_api('get_selection_data')
+        async function loadSelectionData() {
+            const client = initSupabaseClient();
+            if (!client) return;
+
+            try {
+                const { data, error } = await client.rpc('cbt_peserta_api', {
+                    p_action: 'get_selection_data'
+                });
+
+                if (error) throw error;
+
+                // Mendukung format { data: {...} } maupun langsung objek jenjang { "SD/MI": {...} }
+                if (data && data.status === 'success' && data.data) {
+                    educationData = data.data;
+                } else if (data && typeof data === 'object' && !data.status) {
+                    educationData = data;
+                } else {
+                    // Fallback aman membaca langsung dari tabel mapel jika RPC belum dibuat
+                    const { data: rows, error: errTbl } = await client
+                        .from('mapel')
+                        .select('jenjang, jenis, nama, durasi, status')
+                        .order('id', { ascending: true });
+
+                    if (errTbl) throw errTbl;
+                    educationData = {};
+                    (rows || []).forEach(r => {
+                        const jg = r.jenjang || 'SD/MI';
+                        const jn = r.jenis || 'Utama';
+                        if (!educationData[jg]) educationData[jg] = {};
+                        if (!educationData[jg][jn]) educationData[jg][jn] = [];
+                        educationData[jg][jn].push({
+                            nama: r.nama,
+                            durasi: r.durasi || 60,
+                            status: r.status || 'Aktif'
+                        });
+                    });
+                }
+                renderJenjang();
+            } catch (err) {
+                console.error("Gagal memuat data pilihan mapel:", err);
+                const sel = document.getElementById('sel-jenjang');
+                sel.innerHTML = '<option value="">-- Gagal Memuat Data --</option>';
+                initCustomDropdown('sel-jenjang');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Koneksi Database Gagal',
+                    text: 'Tidak dapat terhubung ke server Supabase. Periksa konfigurasi atau jaringan Anda.'
+                });
+            }
+        }
+
+        function renderJenjang() {
+            const sel = document.getElementById('sel-jenjang');
+            sel.innerHTML = '<option value="">-- Pilih Jenjang --</option>';
+            Object.keys(educationData).forEach(j => {
+                sel.innerHTML += `<option value="${j}">${j}</option>`;
+            });
+            initCustomDropdown('sel-jenjang');
+            initCustomDropdown('sel-jenis');
+            initCustomDropdown('sel-mapel');
+        }
+
+        function updateJenisMapel() {
+            const jenjang = document.getElementById('sel-jenjang').value;
+            const jenisSel = document.getElementById('sel-jenis');
+            const mapelSel = document.getElementById('sel-mapel');
+            
+            userSelection.jenjang = jenjang;
+            jenisSel.innerHTML = '<option value="">-- Pilih Jenis --</option>';
+            mapelSel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+            
+            if(jenjang && educationData[jenjang]) {
+                jenisSel.disabled = false;
+                Object.keys(educationData[jenjang]).forEach(j => {
+                    jenisSel.innerHTML += `<option value="${j}">${j}</option>`;
+                });
+            } else {
+                jenisSel.disabled = true;
+                mapelSel.disabled = true;
+            }
+            
+            initCustomDropdown('sel-jenjang');
+            initCustomDropdown('sel-jenis');
+            initCustomDropdown('sel-mapel');
+        }
+
+        function updateMapel() {
+            const jenjang = document.getElementById('sel-jenjang').value;
+            const jenis = document.getElementById('sel-jenis').value;
+            const mapelSel = document.getElementById('sel-mapel');
+            
+            userSelection.jenis = jenis;
+            mapelSel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+
+            if(jenis && educationData[jenjang][jenis]) {
+                mapelSel.disabled = false;
+                educationData[jenjang][jenis].forEach(obj => {
+                    mapelSel.innerHTML += `<option value="${obj.nama}" data-durasi="${obj.durasi}" data-status="${obj.status}">${obj.nama}</option>`;
+                });
+            } else {
+                mapelSel.disabled = true;
+            }
+            
+            initCustomDropdown('sel-mapel');
+        }
+
+        function goToLogin() {
+            const mapelSel = document.getElementById('sel-mapel');
+            const selectedOption = mapelSel.options[mapelSel.selectedIndex];
+            
+            userSelection.mapel = mapelSel.value;
+            userSelection.durasi = parseInt(selectedOption.getAttribute('data-durasi')) || 60;
+            userSelection.status = selectedOption.getAttribute('data-status') || 'Tidak Aktif';
+            
+            if(!userSelection.jenjang || !userSelection.jenis || !userSelection.mapel) {
+                Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Harap lengkapi semua pilihan.', confirmButtonColor: '#0056b3' });
+                return;
+            }
+
+            if (userSelection.status !== 'Aktif') {
+                Swal.fire({ icon: 'warning', title: 'Akses Ditolak', text: 'Maaf, mata pelajaran yang anda pilih belum dijadwalkan.', confirmButtonColor: '#0056b3' });
+                return;
+            }
+
+            switchPage('page-login');
+        }
+
+        // 5B. Login Peserta via RPC cbt_peserta_api('login_peserta', p_payload)
+        async function processLogin() {
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+            const btn = document.getElementById('btn-login');
+            
+            if(!u || !p) {
+                Swal.fire({ icon: 'error', title: 'Input Kosong', text: 'Isi username dan password terlebih dahulu.', confirmButtonColor: '#0056b3' });
+                return;
+            }
+
+            const client = initSupabaseClient();
+            if (!client) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div> Memproses...';
+
+            try {
+                const { data: result, error } = await client.rpc('cbt_peserta_api', {
+                    p_action: 'login_peserta',
+                    p_payload: {
+                        username: u,
+                        password: p,
+                        mapel: userSelection.mapel
+                    }
+                });
+
+                btn.disabled = false;
+                btn.innerHTML = 'Login';
+
+                if (error) throw error;
+
+                if (result && (result.status === true || result.status === 'success')) {
+                    const userObj = result.user || result;
+                    currentUserData = {
+                        username: userObj.username,
+                        nama: userObj.nama,
+                        nisn: userObj.nisn || '',
+                        jk: userObj.jk || '-',
+                        tglLahir: userObj.tgl_lahir || userObj.tglLahir || '',
+                        asalSekolah: userObj.asal_sekolah || userObj.asalSekolah || '',
+                        sesi: userObj.sesi || '1'
+                    };
+
+                    if (result.sessionToken || result.session_token) {
+                        sessionStorage.setItem('CBT_SESSION_TOKEN', result.sessionToken || result.session_token);
+                    }
+
+                    if (currentUserData.nisn) {
+                        currentUserData.nisn = String(currentUserData.nisn).padStart(10, '0');
+                    }
+                    
+                    document.getElementById('conf-nisn').innerText = currentUserData.nisn || '-';
+                    document.getElementById('conf-nama').innerText = currentUserData.nama;
+                    document.getElementById('conf-jk').innerText = currentUserData.jk;
+                    document.getElementById('conf-mapel').innerText = userSelection.mapel;
+                    
+                    populateDateDropdowns();
+                    await fetchTokenOnce();
+                    startTokenListener();
+                    switchPage('page-confirm-data');
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Login Gagal',
+                        text: (result && result.message) || "Username atau password salah",
+                        confirmButtonColor: '#0056b3'
+                    });
+                }
+            } catch (err) {
+                btn.disabled = false;
+                btn.innerHTML = 'Login';
+                console.error("Login Error:", err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Terjadi Kesalahan',
+                    text: err.message || 'Gagal menghubungi server saat login.',
+                    confirmButtonColor: '#0056b3'
+                });
+            }
+        }
+
+        function populateDateDropdowns() {
+            const dayEl = document.getElementById('dob-day');
+            const monthEl = document.getElementById('dob-month');
+            const yearEl = document.getElementById('dob-year');
+
+            dayEl.innerHTML = '<option value="">Tgl</option>';
+            monthEl.innerHTML = '<option value="">Bln</option>';
+            yearEl.innerHTML = '<option value="">Thn</option>';
+
+            for(let i = 1; i <= 31; i++) {
+                let val = i < 10 ? '0' + i : i;
+                dayEl.innerHTML += `<option value="${val}">${i}</option>`;
+            }
+
+            const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            months.forEach((m, i) => {
+                let val = (i + 1) < 10 ? '0' + (i + 1) : (i + 1);
+                monthEl.innerHTML += `<option value="${val}">${m}</option>`;
+            });
+
+            const currentYear = new Date().getFullYear();
+            for(let y = currentYear; y >= 1970; y--) {
+                yearEl.innerHTML += `<option value="${y}">${y}</option>`;
+            }
+            
+            initCustomDropdown('dob-day');
+            initCustomDropdown('dob-month');
+            initCustomDropdown('dob-year');
+        }
+
+        // =========================================================================
+        // 6. REALTIME TOKEN LISTENER SUPABASE (pengaturan_ujian)
+        // =========================================================================
+        function renderTokenUI(row) {
+            const tokenContainer = document.getElementById('display-token');
+            if (!tokenContainer) return;
+
+            if (row && row.is_active === true && row.token) {
+                currentToken = String(row.token).trim();
+                tokenContainer.innerHTML = `${currentToken} 
+                    <button class="btn-copy-token" onclick="copyToken()" title="Salin Token">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    </button>`;
+            } else {
+                currentToken = "";
+                tokenContainer.innerHTML = `<span style="font-size:1.1rem; color: #00008B; font-weight:bold;">TOKEN BELUM DIRILIS</span>`;
+            }
+        }
+
+        async function fetchTokenOnce() {
+            const client = initSupabaseClient();
+            const tokenContainer = document.getElementById('display-token');
+            if (!client) return;
+
+            try {
+                const { data, error } = await client
+                    .from('pengaturan_ujian')
+                    .select('token, is_active')
+                    .eq('kunci', 'token_ujian')
+                    .maybeSingle();
+
+                if (error) throw error;
+                renderTokenUI(data);
+            } catch (error) {
+                console.error("Supabase Token Fetch Error:", error);
+                if (tokenContainer) {
+                    tokenContainer.innerHTML = `<span style="font-size:1rem; color: red;">Koneksi Terputus</span>`;
+                }
+            }
+        }
+
+        function startTokenListener() {
+            const client = initSupabaseClient();
+            if (!client) return;
+
+            stopTokenListener();
+
+            tokenRealtimeChannel = client
+                .channel('realtime-token-ujian')
+                .on(
+                    'postgres_changes',
+                    {
+                        event: '*',
+                        schema: 'public',
+                        table: 'pengaturan_ujian',
+                        filter: 'kunci=eq.token_ujian'
+                    },
+                    (payload) => {
+                        if (payload && payload.new) {
+                            renderTokenUI(payload.new);
+                        }
+                    }
+                )
+                .subscribe((status) => {
+                    if (status === 'CHANNEL_ERROR') {
+                        console.warn('Realtime token channel error, melakukan fallback fetch...');
+                        fetchTokenOnce();
+                    }
+                });
+        }
+
+        function stopTokenListener() {
+            if (tokenRealtimeChannel && sb) {
+                sb.removeChannel(tokenRealtimeChannel);
+                tokenRealtimeChannel = null;
+            }
+        }
+
+        async function refreshToken() {
+            await fetchTokenOnce();
+            startTokenListener();
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'info',
+                title: 'Token disinkronkan!',
+                showConfirmButton: false,
+                timer: 1000
+            });
+        }
+
+        function copyToken() {
+            if (!currentToken || currentToken === "") {
+                Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: 'Token belum tersedia untuk disalin!', showConfirmButton: false, timer: 2000 });
+                return;
+            }
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(currentToken).then(() => {
+                    tampilkanNotifSukses();
+                }).catch(() => {
+                    fallbackCopyTextToClipboard(currentToken);
+                });
+            } else {
+                fallbackCopyTextToClipboard(currentToken);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                var successful = document.execCommand('copy');
+                if (successful) {
+                    tampilkanNotifSukses();
+                } else {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Gagal menyalin token.', showConfirmButton: false, timer: 2000 });
+                }
+            } catch (err) {
+                console.error('Fallback: Tidak dapat menyalin', err);
+                Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Terjadi kesalahan saat menyalin.', showConfirmButton: false, timer: 2000 });
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        function tampilkanNotifSukses() {
+            Swal.fire({ 
+                toast: true, 
+                position: 'top-end', 
+                icon: 'success', 
+                title: 'Token berhasil disalin!', 
+                showConfirmButton: false, 
+                timer: 2000 
+            });
+        }
+
+        function normalizeDateString(rawDob) {
+            if (!rawDob) return "";
+            const str = String(rawDob).trim();
+            // Sudah format YYYY-MM-DD
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            // Format DD-MM-YYYY atau DD/MM/YYYY
+            const dmy = str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+            if (dmy) {
+                return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+            }
+            return str;
+        }
+
+        function processDataConfirm() {
+            const inputToken = document.getElementById('input-token').value.trim().toUpperCase();
+            const day = document.getElementById('dob-day').value;
+            const month = document.getElementById('dob-month').value;
+            const year = document.getElementById('dob-year').value;
+            
+            if(!day || !month || !year) {
+                Swal.fire({ icon: 'warning', title: 'Data Tidak Lengkap', text: 'Harap lengkapi Tanggal, Bulan, dan Tahun Lahir.', confirmButtonColor: '#0056b3' });
+                return;
+            }
+
+            const inputDob = `${year}-${month}-${day}`;
+            const dbDob = normalizeDateString(currentUserData.tglLahir); 
+
+            if(inputDob !== dbDob) {
+                Swal.fire({ icon: 'error', title: 'Verifikasi Gagal', text: 'Tanggal lahir salah atau tidak sesuai data.', confirmButtonColor: '#0056b3' });
+                return;
+            }
+
+            if (!currentToken) {
+                Swal.fire({ icon: 'warning', title: 'Token Belum Tersedia', text: 'Admin belum merilis token ujian. Silakan tunggu dan klik tombol Refresh.', confirmButtonColor: '#0056b3' });
+                return;
+            }
+
+            if(inputToken !== currentToken.toUpperCase()) {
+                Swal.fire({ icon: 'error', title: 'Token Salah', text: 'Token yang Anda masukkan tidak cocok!', confirmButtonColor: '#0056b3' });
+                return;
+            }
+
+            stopTokenListener();
+            
+            document.getElementById('tes-mapel').innerText = userSelection.mapel;
+            document.getElementById('tes-time').innerText = new Date().toLocaleString("id-ID");
+            document.getElementById('tes-durasi').innerText = userSelection.durasi + " Menit";
+            
+            switchPage('page-confirm-test');
+        }
+
+        // =========================================================================
+        // 7. AMBIL SOAL DARI VIEW AMAN (soal_ujian_siswa) & INISIALISASI SESI
+        // =========================================================================
+        async function startExam() {
+            if (!isUsingSEB) enterFullScreen();
+            switchPage('page-exam');
+            document.getElementById('exam-user-name').innerText = currentUserData.nama;
+
+            currentUserData.waktuLogin = new Date().toLocaleTimeString("id-ID");
+
+            const client = initSupabaseClient();
+            if (!client) return;
+
+            Swal.fire({ title: 'Mengunduh Paket Soal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                // Mengambil dari View soal_ujian_siswa (kolom 'jawaban' tersembunyi di server)
+                const { data, error } = await client
+                    .from('soal_ujian_siswa')
+                    .select('id, nomor_urut, mapel, tipe, pertanyaan, gambar_soal, opsi, wacana, gambar_wacana')
+                    .eq('mapel', userSelection.mapel)
+                    .order('nomor_urut', { ascending: true })
+                    .order('id', { ascending: true });
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Soal Tidak Tersedia',
+                        text: 'Tidak ada soal untuk mata pelajaran ini.'
+                    }).then(() => {
+                        switchPage('page-selection');
+                    });
+                    return;
+                }
+
+                // Mapping kolom tabel Supabase ke struktur internal frontend
+                const mappedQuestions = data.map((row) => ({
+                    id: String(row.id),
+                    dbId: row.id,
+                    nomor_urut: row.nomor_urut,
+                    type: row.tipe || 'pg',
+                    question: row.pertanyaan || '',
+                    questionImage: row.gambar_soal || '',
+                    options: Array.isArray(row.opsi) ? row.opsi : [],
+                    wacana: row.wacana || '',
+                    wacanaImage: row.gambar_wacana || ''
+                }));
+
+                questions = ensureUniqueQuestionIds(mappedQuestions);
+                await initExamState();
+            } catch (err) {
+                console.error("Gagal memuat soal dari Supabase:", err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Memuat Soal',
+                    text: err.message || 'Terjadi gangguan koneksi saat mengambil soal.'
+                }).then(() => {
+                    switchPage('page-selection');
+                });
+            }
+        }
+
+        async function initExamState() {
+            currentState.index = 0;
+            currentState.answers = {};
+            currentState.doubts = {};
+            currentState.time = (userSelection.durasi || 60) * 60;
+            activeMatchLeft = null; 
+            
+            isExamActive = true;
+            isViolated = false;
+            sessionStorage.setItem('CBT_EXAM_ACTIVE', 'true');
+            sessionStorage.setItem('CBT_USERNAME', currentUserData.username);
+            sessionStorage.setItem('CBT_CHEAT_COUNT', '0'); 
+
+            const client = initSupabaseClient();
+            Swal.fire({ title: 'Memulihkan Sesi Ujian...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                // Cek sesi berjalan sebelumnya untuk pemulihan jawaban & sisa waktu jika terputus
+                const { data: sesiData } = await client
+                    .from('sesi_berjalan')
+                    .select('*')
+                    .eq('username', currentUserData.username)
+                    .maybeSingle();
+
+                if (sesiData && sesiData.mapel === userSelection.mapel && sesiData.status !== 'Reset' && !sesiData.force_logout) {
+                    if (sesiData.jawaban_sementara) {
+                        restoreAnswersFromSupabase(sesiData.jawaban_sementara);
+                    }
+                    if (sesiData.sisa_waktu !== undefined && sesiData.sisa_waktu !== null && parseInt(sesiData.sisa_waktu, 10) > 0) {
+                        currentState.time = parseInt(sesiData.sisa_waktu, 10);
+                    }
+                }
+
+                currentState.targetEndTime = Date.now() + (currentState.time * 1000);
+
+                // Daftarkan/perbarui sesi aktif peserta via RPC atau Upsert
+                await client.rpc('cbt_peserta_api', {
+                    p_action: 'mulai_sesi',
+                    p_payload: {
+                        username: currentUserData.username,
+                        nama: currentUserData.nama || 'Anonim',
+                        asal_sekolah: currentUserData.asalSekolah || '-',
+                        mapel: userSelection.mapel,
+                        sisa_waktu: currentState.time,
+                        waktu_login: currentUserData.waktuLogin
+                    }
+                }).then(async ({ error: rpcErr }) => {
+                    if (rpcErr) {
+                        // Fallback langsung ke tabel sesi_berjalan & peserta
+                        await client.from('sesi_berjalan').upsert({
+                            username: currentUserData.username,
+                            nama: currentUserData.nama || 'Anonim',
+                            asal_sekolah: currentUserData.asalSekolah || '-',
+                            mapel: userSelection.mapel || '',
+                            status: 'Sedang Mengerjakan',
+                            force_logout: false,
+                            pesan: '',
+                            last_ping: new Date().toISOString()
+                        }, { onConflict: 'username' });
+
+                        await client.from('peserta')
+                            .update({ status_login: 'ONLINE', updated_at: new Date().toISOString() })
+                            .eq('username', currentUserData.username);
+                    }
+                });
+
+                Swal.close();
+                
+                renderNavGrid();
+                loadQuestion(0);
+                startTimer();
+                
+                const wacanaPanel = document.getElementById('wacana-panel');
+                if(wacanaPanel) wacanaPanel.classList.remove('collapsed');
+
+                startExamRealtimeListeners();
+            } catch (err) {
+                console.error("initExamState error:", err);
+                Swal.close();
+                renderNavGrid();
+                loadQuestion(0);
+                startTimer();
+                startExamRealtimeListeners();
+            }
+        }
+
+        // =========================================================================
+        // 8. REALTIME LISTENER UJIAN (PERUBAHAN DURASI MAPEL & FORCE LOGOUT ADMIN)
+        // =========================================================================
+        function startExamRealtimeListeners() {
+            const client = initSupabaseClient();
+            if (!client || !currentUserData || !currentUserData.username) return;
+
+            stopExamRealtimeListeners();
+
+            examRealtimeChannel = client
+                .channel(`exam-session-${currentUserData.username}`)
+                // 1) Pantau perubahan durasi pada tabel mapel
+                .on(
+                    'postgres_changes',
+                    {
+                        event: 'UPDATE',
+                        schema: 'public',
+                        table: 'mapel',
+                        filter: `nama=eq.${userSelection.mapel}`
+                    },
+                    (payload) => {
+                        const dMapel = payload.new;
+                        if (dMapel && dMapel.durasi) {
+                            const newDurasi = parseInt(dMapel.durasi, 10);
+                            if (newDurasi > 0 && newDurasi !== userSelection.durasi) {
+                                const elapsedTime = (userSelection.durasi * 60) - currentState.time;
+                                userSelection.durasi = newDurasi;
+                                const newTime = (newDurasi * 60) - elapsedTime;
+                                currentState.time = newTime > 0 ? newTime : 0;
+                                currentState.targetEndTime = Date.now() + (currentState.time * 1000);
+                            }
+                        }
+                    }
+                )
+                // 2) Pantau perintah force_logout dari admin pada tabel sesi_berjalan
+                .on(
+                    'postgres_changes',
+                    {
+                        event: 'UPDATE',
+                        schema: 'public',
+                        table: 'sesi_berjalan',
+                        filter: `username=eq.${currentUserData.username}`
+                    },
+                    (payload) => {
+                        const dSesi = payload.new;
+                        if (dSesi && dSesi.force_logout === true && isExamActive && !isViolated) {
+                            isExamActive = false;
+                            stopExamRealtimeListeners();
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Ujian Dihentikan!',
+                                text: dSesi.pesan || 'Ujian Anda ditutup paksa oleh Admin.',
+                                allowOutsideClick: false,
+                                allowEscapeKey: false
+                            }).then(() => {
+                                calculateScore(false, true);
+                            });
+                        }
+                    }
+                )
+                .subscribe();
+        }
+
+        function stopExamRealtimeListeners() {
+            if (examRealtimeChannel && sb) {
+                sb.removeChannel(examRealtimeChannel);
+                examRealtimeChannel = null;
+            }
+            // Bersihkan timer debounce yang masih tertunda
+            Object.keys(answerDebounceTimers).forEach(k => {
+                clearTimeout(answerDebounceTimers[k]);
+                delete answerDebounceTimers[k];
+            });
+            if (batchFlushTimer) {
+                clearTimeout(batchFlushTimer);
+                batchFlushTimer = null;
+            }
+        }
+
+        function restoreAnswersFromSupabase(savedAnswers) {
+            if (!savedAnswers) return;
+
+            // Format 1: Array of objects [{ soal_id, index, jawaban }] atau array string per index
+            if (Array.isArray(savedAnswers)) {
+                savedAnswers.forEach((entry, idx) => {
+                    if (entry && typeof entry === 'object' && entry.soal_id !== undefined) {
+                        const q = questions.find(item => String(item.id) === String(entry.soal_id));
+                        if (q && entry.jawaban !== undefined && entry.jawaban !== null && entry.jawaban !== '(Kosong)') {
+                            currentState.answers[q.id] = entry.jawaban;
+                        }
+                    } else if (typeof entry === 'string' && questions[idx]) {
+                        parseLegacyAnswerString(questions[idx], entry);
+                    }
+                });
+            } 
+            // Format 2: Object map { "soal_id": value }
+            else if (typeof savedAnswers === 'object') {
+                Object.entries(savedAnswers).forEach(([qKey, val]) => {
+                    const q = questions.find(item => String(item.id) === String(qKey) || String(item.nomor_urut) === String(qKey));
+                    if (q && val !== undefined && val !== null && val !== '(Kosong)') {
+                        if (typeof val === 'string') {
+                            parseLegacyAnswerString(q, val);
+                        } else {
+                            currentState.answers[q.id] = val;
+                        }
+                    }
+                });
+            }
+        }
+
+        function parseLegacyAnswerString(q, ansStr) {
+            if (!ansStr || ansStr === '(Kosong)' || ansStr === '-') return;
+            if (q.type === 'pg') {
+                currentState.answers[q.id] = ansStr;
+            } else if (q.type === 'complex') {
+                currentState.answers[q.id] = ansStr.split(',').map(s => s.trim()).filter(Boolean);
+            } else if (q.type === 'match' || q.type === 'tf_complex' || q.type === 'benar_salah_kompleks' || q.type === 'tf') {
+                if (ansStr.includes('=')) {
+                    let obj = {};
+                    ansStr.split(';').forEach(pair => {
+                        let parts = pair.split('=');
+                        if (parts.length === 2) obj[parts[0].trim()] = parts[1].trim();
+                    });
+                    currentState.answers[q.id] = obj;
+                } else {
+                    currentState.answers[q.id] = ansStr;
+                }
+            }
+        }
+        
+        function loadQuestion(index) {
+            if (currentState.index !== index) activeMatchLeft = null; 
+            currentState.index = index;
+            const q = questions[index];
+
+            elQNumber.innerText = `Soal No. ${index + 1} dari ${questions.length}`;
+            elQType.innerText = getQuestionTypeName(q.type);
+            
+            const wacanaPanel = document.getElementById('wacana-panel');
+            const wacanaText = document.getElementById('wacana-text');
+            
+            let wacanaHtml = '';
+            if(q.wacana) wacanaHtml += q.wacana; 
+            if(q.wacanaImage) wacanaHtml += `<div class="q-image-container"><img src="${q.wacanaImage}" class="wacana-image" alt="Gambar Wacana"></div>`;
+
+            if(wacanaHtml !== '') {
+                wacanaText.innerHTML = wacanaHtml;
+                wacanaPanel.style.display = 'flex';
+            } else {
+                wacanaPanel.style.display = 'none';
+            }
+
+            let questionHtml = q.question;
+            if(q.questionImage) questionHtml += `<div class="q-image-container"><img src="${q.questionImage}" class="q-image" alt="Gambar Soal"></div>`;
+            elQText.innerHTML = questionHtml;
+
+            renderOptions(q);
+
+            document.getElementById('btn-prev').disabled = index === 0;
+            const isLast = index === questions.length - 1;
+            document.getElementById('btn-next').innerHTML = `<span>${isLast ? 'Selesai' : 'Selanjutnya'}</span> ${isLast ? '' : '→'}`;
+
+            btnDoubt.classList.toggle('active', currentState.doubts[q.id]);
+            updateNavGridStyles();
+            document.querySelector('.scrollable-question-area').scrollTop = 0;
+            if (window.MathJax) {
+                MathJax.typesetClear();
+                MathJax.typesetPromise().catch(function (err) {
+                    console.error('MathJax error: ', err.message);
+                });
+            }
+        }
+
+        function renderOptions(q) {
+            elOptionsContainer.innerHTML = '';
+
+            if (q.type === 'pg') {
+                const ul = document.createElement('ul');
+                ul.className = 'options-list';
+                q.options.forEach(opt => {
+                    const li = document.createElement('li');
+                    li.className = 'option-item';
+                    if (currentState.answers[q.id] === opt.id) li.classList.add('selected');
+                    li.onclick = () => setAnswer(q.id, opt.id);
+
+                    let optContent = `<strong>${opt.id}.</strong> ${opt.text}`;
+                    if(opt.image) optContent += `<br><img src="${opt.image}" class="option-image" alt="Gambar Opsi">`;
+
+                    li.innerHTML = `<div class="radio-custom"></div><div class="option-label">${optContent}</div>`;
+                    ul.appendChild(li);
+                });
+                elOptionsContainer.appendChild(ul);
+            } else if (q.type === 'complex') {
+                const ul = document.createElement('ul');
+                ul.className = 'options-list';
+                const currentAnswers = currentState.answers[q.id] || [];
+                
+                q.options.forEach(opt => {
+                    const li = document.createElement('li');
+                    li.className = 'option-item';
+                    if (currentAnswers.includes(opt.id)) li.classList.add('selected');
+                    
+                    li.onclick = () => {
+                        let newAnswers = [...currentAnswers];
+                        if (newAnswers.includes(opt.id)) {
+                            newAnswers = newAnswers.filter(id => id !== opt.id);
+                        } else {
+                            newAnswers.push(opt.id);
+                        }
+                        setAnswer(q.id, newAnswers);
+                    };
+
+                    let optContent = `<strong>${opt.id}.</strong> ${opt.text}`;
+                    if(opt.image) optContent += `<br><img src="${opt.image}" class="option-image" alt="Gambar Opsi">`;
+
+                    li.innerHTML = `<div class="checkbox-custom"></div><div class="option-label">${optContent}</div>`;
+                    ul.appendChild(li);
+                });
+                elOptionsContainer.appendChild(ul);
+            } else if (q.type === 'tf' || q.type === 'tf_complex' || q.type === 'benar_salah_kompleks') {
+                let isComplex = false;
+                if (q.type === 'tf_complex' || q.type === 'benar_salah_kompleks') isComplex = true;
+                
+                if (q.options && Array.isArray(q.options) && q.options.length > 0) {
+                    let firstOptionStr = getLeftText(q.options[0]);
+                    if (firstOptionStr.toLowerCase() !== 'benar' && firstOptionStr.toLowerCase() !== 'salah') isComplex = true;
+                }
+
+                if (isComplex && q.options && Array.isArray(q.options)) {
+                    const divWrap = document.createElement('div');
+                    divWrap.className = 'table-responsive';
+                    
+                    const table = document.createElement('table');
+                    table.className = 'table-tf-complex';
+                    const currentAnswers = currentState.answers[q.id] || {};
+
+                    const thead = document.createElement('thead');
+                    thead.innerHTML = `<tr><th>Pernyataan</th><th>Benar</th><th>Salah</th></tr>`;
+                    table.appendChild(thead);
+
+                    const tbody = document.createElement('tbody');
+                    q.options.forEach((opt, idx) => {
+                        const tr = document.createElement('tr');
+                        let stmtText = getLeftText(opt);
+                        const selectedVal = currentAnswers[stmtText] || "";
+
+                        const tdStatement = document.createElement('td');
+                        tdStatement.className = 'stmt-col';
+                        tdStatement.innerHTML = stmtText;
+
+                        const tdBenar = document.createElement('td');
+                        tdBenar.className = 'opt-col';
+                        const radioBenar = document.createElement('input');
+                        radioBenar.type = 'radio';
+                        radioBenar.name = `tf_comp_${q.id}_${idx}`;
+                        radioBenar.value = 'Benar';
+                        if (selectedVal === 'Benar') radioBenar.checked = true;
+                        radioBenar.onchange = () => setTfComplexAnswer(q.id, stmtText, 'Benar');
+                        tdBenar.appendChild(radioBenar);
+
+                        const tdSalah = document.createElement('td');
+                        tdSalah.className = 'opt-col';
+                        const radioSalah = document.createElement('input');
+                        radioSalah.type = 'radio';
+                        radioSalah.name = `tf_comp_${q.id}_${idx}`;
+                        radioSalah.value = 'Salah';
+                        if (selectedVal === 'Salah') radioSalah.checked = true;
+                        radioSalah.onchange = () => setTfComplexAnswer(q.id, stmtText, 'Salah');
+                        tdSalah.appendChild(radioSalah);
+
+                        tr.appendChild(tdStatement);
+                        tr.appendChild(tdBenar);
+                        tr.appendChild(tdSalah);
+                        tbody.appendChild(tr);
+                    });
+                    
+                    table.appendChild(tbody);
+                    divWrap.appendChild(table);
+                    elOptionsContainer.appendChild(divWrap);
+                } else {
+                    const div = document.createElement('div');
+                    div.className = 'tf-container';
+                    const currentAns = currentState.answers[q.id];
+
+                    ['Benar', 'Salah'].forEach(val => {
+                        const btn = document.createElement('div');
+                        btn.className = `tf-btn ${val.toLowerCase()} ${currentAns === val ? 'selected' : ''}`;
+                        btn.innerText = val;
+                        btn.onclick = () => setAnswer(q.id, val);
+                        div.appendChild(btn);
+                    });
+                    elOptionsContainer.appendChild(div);
+                }
+            } else if (q.type === 'match') {
+                let orderedRights = q.options.map(p => getRightText(p)).filter(r => r !== '');
+                const currentMatches = currentState.answers[q.id] || {};
+                const borderColors = ['#20c997', '#ff6b6b', '#339af0', '#fcc419', '#845ef7', '#ff922b', '#51cf66', '#f06595'];
+
+                const container = document.createElement('div');
+                container.className = 'match-grid';
+                
+                const colLeft = document.createElement('div');
+                colLeft.className = 'match-col match-col-left';
+                colLeft.innerHTML = `<div class="match-header-item">PERTANYAAN</div>`;
+                
+                const colRight = document.createElement('div');
+                colRight.className = 'match-col match-col-right';
+                colRight.innerHTML = `<div class="match-header-item">PILIHAN JAWABAN</div>`;
+
+                q.options.forEach((pair, idx) => {
+                    const leftText = getLeftText(pair);
+                    if(!leftText) return;
+
+                    const isPaired = currentMatches.hasOwnProperty(leftText);
+                    const isActive = activeMatchLeft === leftText;
+                    
+                    const item = document.createElement('div');
+                    item.className = `match-item match-left-item ${isActive ? 'active' : ''} ${isPaired ? 'paired' : ''}`;
+                    
+                    if (isPaired) item.style.borderLeft = `6px solid ${borderColors[idx % borderColors.length]}`;
+                    else item.style.borderLeft = ''; 
+                    
+                    item.innerHTML = leftText;
+                    
+                    item.onclick = () => {
+                        if (isPaired) {
+                            delete currentState.answers[q.id][leftText];
+                            activeMatchLeft = null;
+                            updateNavGridStyles();
+                            saveAnswerRealtime(q.id, Object.assign({}, currentState.answers[q.id]));
+                            loadQuestion(currentState.index);
+                        } else {
+                            activeMatchLeft = leftText;
+                            loadQuestion(currentState.index);
+                        }
+                    };
+                    colLeft.appendChild(item);
+                });
+
+                orderedRights.forEach((rightText) => {
+                    let pairedLeftText = Object.keys(currentMatches).find(key => currentMatches[key] === rightText);
+                    let isPaired = pairedLeftText !== undefined;
+                    
+                    const item = document.createElement('div');
+                    item.className = `match-item match-right-item ${isPaired ? 'paired' : ''} ${!isPaired && activeMatchLeft ? 'ready' : ''}`;
+                    
+                    if (isPaired) {
+                        let leftIdx = q.options.findIndex(p => getLeftText(p) === pairedLeftText);
+                        if (leftIdx > -1) item.style.borderRight = `6px solid ${borderColors[leftIdx % borderColors.length]}`;
+                    } else {
+                        item.style.borderRight = '';
+                    }
+
+                    item.innerHTML = rightText;
+                    
+                    item.onclick = () => {
+                        if (isPaired) {
+                            let leftKey = Object.keys(currentMatches).find(key => currentMatches[key] === rightText);
+                            delete currentState.answers[q.id][leftKey];
+                            activeMatchLeft = null;
+                            updateNavGridStyles();
+                            saveAnswerRealtime(q.id, Object.assign({}, currentState.answers[q.id]));
+                            loadQuestion(currentState.index);
+                        } else if (activeMatchLeft) {
+                            if (!currentState.answers[q.id]) currentState.answers[q.id] = {};
+                            
+                            for (let k in currentState.answers[q.id]) {
+                                if (currentState.answers[q.id][k] === rightText) delete currentState.answers[q.id][k];
+                            }
+                            
+                            currentState.answers[q.id][activeMatchLeft] = rightText;
+                            activeMatchLeft = null;
+                            
+                            const filledCount = Object.keys(currentState.answers[q.id]).length;
+                            const validLeftCount = q.options.filter(p => getLeftText(p) !== "").length;
+                            if (filledCount === validLeftCount && validLeftCount > 0) updateNavGridStyles();
+                            
+                            saveAnswerRealtime(q.id, Object.assign({}, currentState.answers[q.id]));
+                            loadQuestion(currentState.index); 
+                        }
+                    };
+                    colRight.appendChild(item);
+                });
+
+                container.appendChild(colLeft);
+                container.appendChild(colRight);
+                elOptionsContainer.appendChild(container);
+
+                const helperText = document.createElement('div');
+                helperText.className = 'match-helper';
+                helperText.innerHTML = '<strong>Cara Menjawab:</strong> Klik pertanyaan di kiri, lalu klik jawaban yang sesuai di kanan.';
+                elOptionsContainer.appendChild(helperText);
+            }
+        }
+
+        function setAnswer(qId, value) {
+            currentState.answers[qId] = value;
+            saveAnswerRealtime(qId, value); 
+            loadQuestion(currentState.index);
+        }
+
+        window.setTfComplexAnswer = function(qId, statementText, selectedValue) {
+            if (!currentState.answers[qId]) currentState.answers[qId] = {};
+            currentState.answers[qId][statementText] = selectedValue;
+            
+            const q = questions.find(x => x.id === qId);
+            const filledCount = Object.keys(currentState.answers[qId]).length;
+            if (filledCount === q.options.length) updateNavGridStyles();
+            saveAnswerRealtime(qId, Object.assign({}, currentState.answers[qId]));
+        };
+
+        // =========================================================================
+        // 9. OPTIMASI SIMPAN JAWABAN REAL-TIME (DEBOUNCE 400ms + ANTREAN BATCH)
+        // =========================================================================
+        function formatAnswerForStorage(value) {
+            if (value === null || value === undefined) return '(Kosong)';
+            if (Array.isArray(value)) {
+                return value.length > 0 ? [...value].sort().join(', ') : '(Kosong)';
+            }
+            if (typeof value === 'object') {
+                const entries = Object.entries(value);
+                return entries.length > 0 ? entries.map(([k, v]) => `${k} = ${v}`).join('; ') : '(Kosong)';
+            }
+            return String(value);
+        }
+
+        function buildJawabanSementaraPayload() {
+            return questions.map((q, idx) => ({
+                soal_id: q.dbId || q.id,
+                nomor_urut: q.nomor_urut || (idx + 1),
+                jawaban: formatAnswerForStorage(currentState.answers[q.id])
+            }));
+        }
+
+        function saveAnswerRealtime(qId, value) {
+            if (!currentUserData || !currentUserData.username) return;
+            if (!questions || questions.length === 0) return;
+
+            const q = questions.find(x => String(x.id) === String(qId));
+            if (!q) return;
+
+            // Debounce 400 ms per butir soal agar klik cepat tidak membanjiri network
+            if (answerDebounceTimers[qId]) {
+                clearTimeout(answerDebounceTimers[qId]);
+            }
+
+            answerDebounceTimers[qId] = setTimeout(() => {
+                delete answerDebounceTimers[qId];
+
+                pendingDetailBatch.set(String(q.id), {
+                    soal_id: q.dbId || q.id,
+                    nomor_urut: q.nomor_urut || (questions.indexOf(q) + 1),
+                    tipe: q.type,
+                    jawaban: formatAnswerForStorage(value),
+                    raw_jawaban: value
+                });
+
+                scheduleBatchFlush();
+            }, 400);
+        }
+
+        function scheduleBatchFlush() {
+            if (batchFlushTimer) return;
+            batchFlushTimer = setTimeout(() => {
+                batchFlushTimer = null;
+                flushAnswerBatch();
+            }, 250);
+        }
+
+        async function flushAnswerBatch() {
+            if (isFlushingBatch || pendingDetailBatch.size === 0) return;
+            const client = initSupabaseClient();
+            if (!client || !currentUserData || !currentUserData.username) return;
+
+            isFlushingBatch = true;
+            const itemsToSync = Array.from(pendingDetailBatch.values());
+            pendingDetailBatch.clear();
+
+            const snapshotJawabanSementara = buildJawabanSementaraPayload();
+
+            try {
+                // Sinkronisasi paralel: (1) jawaban_detail via RPC & (2) sesi_berjalan.jawaban_sementara
+                const [rpcRes, sesiRes] = await Promise.all([
+                    client.rpc('cbt_peserta_api', {
+                        p_action: 'sync_jawaban_detail',
+                        p_payload: {
+                            username: currentUserData.username,
+                            mapel: userSelection.mapel,
+                            items: itemsToSync
+                        }
+                    }),
+                    client
+                        .from('sesi_berjalan')
+                        .update({
+                            jawaban_sementara: snapshotJawabanSementara,
+                            last_ping: new Date().toISOString()
+                        })
+                        .eq('username', currentUserData.username)
+                ]);
+
+                if (rpcRes.error) {
+                    console.warn('[Sync Detail] RPC fallback:', rpcRes.error.message);
+                }
+                if (sesiRes.error) {
+                    throw sesiRes.error;
+                }
+            } catch (err) {
+                console.warn('[Realtime Sync] Jaringan lambat, menjadwalkan ulang batch:', err);
+                // Kembalikan item yang belum terkirim ke antrean
+                itemsToSync.forEach(item => {
+                    const key = String(item.soal_id);
+                    if (!pendingDetailBatch.has(key)) {
+                        pendingDetailBatch.set(key, item);
+                    }
+                });
+                setTimeout(() => {
+                    if (pendingDetailBatch.size > 0) flushAnswerBatch();
+                }, 3000);
+            } finally {
+                isFlushingBatch = false;
+                if (pendingDetailBatch.size > 0) {
+                    scheduleBatchFlush();
+                }
+            }
+        }
+
+        function getQuestionTypeName(type) {
+            switch(type) {
+                case 'pg': return 'Pilihan Ganda';
+                case 'complex': return 'Pilihan Ganda Kompleks';
+                case 'match': return 'Menjodohkan';
+                case 'tf_complex': 
+                case 'benar_salah_kompleks': return 'Benar Salah Kompleks';
+                case 'tf': return 'Benar / Salah';
+                default: return 'Soal Ujian';
+            }
+        }
+
+        function toggleDoubt() {
+            const qId = questions[currentState.index].id;
+            currentState.doubts[qId] = !currentState.doubts[qId];
+            loadQuestion(currentState.index);
+        }
+
+        function checkAllAnswered() {
+            let hasUnanswered = false;
+            let hasDoubt = false;
+
+            questions.forEach(q => {
+                let isAnswered = false;
+                const ans = currentState.answers[q.id];
+                
+                let isComplexTf = (q.type === 'tf' || q.type === 'tf_complex' || q.type === 'benar_salah_kompleks') && q.options && Array.isArray(q.options) && q.options.length > 0;
+                let firstOptionStr = q.options && q.options.length > 0 ? (typeof q.options[0] === 'object' ? getLeftText(q.options[0]) : String(q.options[0])) : '';
+                if (firstOptionStr.toLowerCase() === 'benar' || firstOptionStr.toLowerCase() === 'salah') isComplexTf = false;
+
+                if (q.type === 'match' || isComplexTf) {
+                    const validLeftCount = q.options.filter(p => getLeftText(p) !== "").length;
+                    if (ans && Object.keys(ans).length === validLeftCount && validLeftCount > 0) isAnswered = true;
+                } else if (q.type === 'complex') {
+                    if (ans && ans.length > 0) isAnswered = true;
+                } else {
+                    if (ans) isAnswered = true;
+                }
+
+                if (!isAnswered) hasUnanswered = true;
+                if (currentState.doubts[q.id]) hasDoubt = true;
+            });
+
+            if (hasUnanswered || hasDoubt) {
+                let message = "";
+                if (hasUnanswered && hasDoubt) message = "Maaf, masih ada soal yang belum dikerjakan atau masih ditandai ragu-ragu.";
+                else if (hasUnanswered) message = "Maaf, masih ada soal yang belum anda kerjakan, silakan cek pada daftar soal.";
+                else if (hasDoubt) message = "Maaf, masih ada soal yang ditandai ragu-ragu. Silakan hilangkan tanda ragu-ragu pada daftar soal.";
+
+                Swal.fire({ icon: 'warning', title: 'Belum Lengkap', text: message, confirmButtonColor: '#0056b3' });
+                return false;
+            }
+            return true;
+        }
+
+        function nextQuestion() {
+            if (currentState.index < questions.length - 1) {
+                loadQuestion(currentState.index + 1);
+            } else {
+                if (!checkAllAnswered()) {
+                    toggleNavModal();
+                    return; 
+                }
+
+                Swal.fire({
+                    title: 'Selesai Ujian?',
+                    text: "Pastikan semua jawaban sudah terisi. Status peserta akan menjadi Tidak Aktif setelah ini.",
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#0056b3',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Ya, Kumpulkan',
+                    cancelButtonText: 'Periksa Lagi'
+                }).then((result) => {
+                    if (result.isConfirmed) calculateScore(false); 
+                });
+            }
+        }
+
+        function prevQuestion() {
+            if (currentState.index > 0) loadQuestion(currentState.index - 1);
+        }
+
+        function toggleNavModal() {
+            elModal.classList.toggle('show');
+            if(elModal.classList.contains('show')) updateNavGridStyles();
+        }
+
+        function renderNavGrid() {
+            const build = (container, prefix, closeModal) => {
+                if (!container) return;
+                container.innerHTML = '';
+                questions.forEach((q, i) => {
+                    const div = document.createElement('div');
+                    div.className = 'nav-box';
+                    div.innerText = i + 1;
+                    div.id = `${prefix}${i}`;
+                    div.title = 'Ke soal nomor ' + (i + 1);
+                    div.onclick = () => { loadQuestion(i); if (closeModal) toggleNavModal(); };
+                    container.appendChild(div);
+                });
+            };
+            build(elNavGrid, 'nav-', true);
+            build(document.getElementById('nav-grid-side'), 'navs-', false);
+
+            const elTotal = document.getElementById('nav-total');
+            if (elTotal) elTotal.innerText = questions.length;
+        }
+
+        function isQuestionAnswered(q) {
+            const ans = currentState.answers[q.id];
+            let isComplexTf = (q.type === 'tf' || q.type === 'tf_complex' || q.type === 'benar_salah_kompleks') && q.options && Array.isArray(q.options) && q.options.length > 0;
+            let firstOptionStr = q.options && q.options.length > 0 ? (typeof q.options[0] === 'object' ? getLeftText(q.options[0]) : String(q.options[0])) : '';
+            if (firstOptionStr.toLowerCase() === 'benar' || firstOptionStr.toLowerCase() === 'salah') isComplexTf = false;
+
+            if (q.type === 'match' || isComplexTf) {
+                const validLeftCount = q.options.filter(p => getLeftText(p) !== "").length;
+                return !!(ans && Object.keys(ans).length === validLeftCount && validLeftCount > 0);
+            } else if (q.type === 'complex') {
+                return !!(ans && ans.length > 0);
+            }
+            return !!ans;
+        }
+
+        function updateNavGridStyles() {
+            let answeredCount = 0, doubtCount = 0;
+
+            questions.forEach((q, i) => {
+                const answered = isQuestionAnswered(q);
+                const doubt = !!currentState.doubts[q.id];
+                if (answered) answeredCount++;
+                if (doubt) doubtCount++;
+
+                ['nav-', 'navs-'].forEach(prefix => {
+                    const box = document.getElementById(prefix + i);
+                    if (!box) return;
+                    box.className = 'nav-box';
+                    if (i === currentState.index) box.classList.add('active');
+                    if (doubt) box.classList.add('doubt');
+                    else if (answered) box.classList.add('answered');
+                });
+            });
+
+            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            setText('nav-total', questions.length);
+            setText('nav-answered', answeredCount);
+            setText('nav-unanswered', questions.length - answeredCount);
+            setText('nav-doubt', doubtCount);
+
+            const side = document.getElementById('panel-nav');
+            const act = document.getElementById('navs-' + currentState.index);
+            if (side && act && side.offsetParent !== null) {
+                const sr = side.getBoundingClientRect(), ar = act.getBoundingClientRect();
+                if (ar.top < sr.top) side.scrollTop -= (sr.top - ar.top) + 10;
+                else if (ar.bottom > sr.bottom) side.scrollTop += (ar.bottom - sr.bottom) + 10;
+            }
+        }
+
+        function startTimer() {
+            if (currentState.timerInterval) clearInterval(currentState.timerInterval);
+
+            if (!currentState.targetEndTime) {
+                currentState.targetEndTime = Date.now() + (currentState.time * 1000);
+            }
+
+            const updateTimerUI = () => {
+                const m = Math.floor(currentState.time / 60).toString().padStart(2, '0');
+                const s = (currentState.time % 60).toString().padStart(2, '0');
+                elTimer.innerText = `${m}:${s}`;
+                
+                if (currentState.time <= 300) {
+                    elTimer.style.color = '#141212';
+                } else {
+                    elTimer.style.color = 'white';
+                }
+            };
+
+            updateTimerUI();
+
+            currentState.timerInterval = setInterval(async () => {
+                const remaining = Math.round((currentState.targetEndTime - Date.now()) / 1000);
+                currentState.time = remaining > 0 ? remaining : 0;
+
+                if (currentState.time <= 0) {
+                    clearInterval(currentState.timerInterval);
+                    updateTimerUI();
+                    Swal.fire({
+                        title: 'Waktu Habis!', 
+                        text: 'Jawaban dikumpulkan otomatis.', 
+                        icon: 'warning', 
+                        timer: 3000, 
+                        showConfirmButton: false
+                    }).then(() => { calculateScore(false, true); });
+                    return;
+                }
+
+                // Heartbeat ringan setiap 15 detik agar sesi_berjalan tetap terpantau aktif
+                if (currentState.time % 15 === 0 && sb && currentUserData && currentUserData.username) {
+                    sb.from('sesi_berjalan')
+                      .update({ last_ping: new Date().toISOString() })
+                      .eq('username', currentUserData.username)
+                      .then(() => {});
+                }
+
+                updateTimerUI();
+            }, 1000);
+        }
+
+        function ensureUniqueQuestionIds(list) {
+            const seen = new Set();
+            list.forEach((q, i) => {
+                let id = (q.id === undefined || q.id === null) ? '' : String(q.id).trim();
+                if (id === '' || seen.has(id)) {
+                    const newId = (id || 'q') + '_' + (i + 1);
+                    id = newId;
+                }
+                seen.add(id);
+                q.id = id;
+            });
+            return list;
+        }
+
+        // =========================================================================
+        // 10. SUBMIT UJIAN & DEAKTIVASI PESERTA VIA SUPABASE RPC
+        // =========================================================================
+        async function calculateScore(isCheating, autoLogout = false) {
+            if (!isUsingSEB) exitFullScreen();
+            
+            if (!autoLogout) {
+                switchPage('result-page');
+            }
+            
+            clearInterval(currentState.timerInterval);
+            isExamActive = false;
+            sessionStorage.removeItem('CBT_EXAM_ACTIVE');
+            sessionStorage.removeItem('CBT_USERNAME'); 
+
+            stopExamRealtimeListeners();
+
+            // Pastikan seluruh jawaban yang masih tertunda di debounce langsung di-flush
+            await flushAnswerBatch();
+
+            const jawabanPayload = questions.map((q, idx) => ({
+                soal_id: q.dbId || q.id,
+                nomor_urut: q.nomor_urut || (idx + 1),
+                jawaban: formatAnswerForStorage(currentState.answers[q.id])
+            }));
+
+            let statusText = "SELESAI"; 
+            let statusClass = "";
+
+            document.getElementById('pass-status').className = "score-status"; 
+            document.getElementById('pass-status').style.display = 'none'; 
+
+            if (isCheating) {
+                statusText = "DISKUALIFIKASI (Curang)";
+                statusClass = "status-cheat";
+                document.getElementById('pass-status').innerText = statusText;
+                document.getElementById('pass-status').className = `score-status ${statusClass}`;
+                document.getElementById('pass-status').style.display = 'inline-block';
+            }
+
+            Swal.fire({
+                title: 'Menyimpan Jawaban...',
+                text: 'Sedang mengirim data ujian ke server Supabase. Jangan tutup halaman ini!',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const client = initSupabaseClient();
+            const submitTime = new Date().toLocaleTimeString("id-ID");
+
+            try {
+                // 1. Submit jawaban & hitung skor di server via cbt_peserta_api('submit_ujian')
+                const { data: submitRes, error: submitErr } = await client.rpc('cbt_peserta_api', {
+                    p_action: 'submit_ujian',
+                    p_payload: {
+                        username: currentUserData.username,
+                        nama: currentUserData.nama,
+                        nisn: currentUserData.nisn ? String(currentUserData.nisn).padStart(10, '0') : '',
+                        asal_sekolah: currentUserData.asalSekolah || '',
+                        mapel: userSelection.mapel,
+                        waktu_login: currentUserData.waktuLogin || '-',
+                        waktu_submit: submitTime,
+                        status: statusText,
+                        is_cheating: isCheating,
+                        jawaban_siswa: jawabanPayload
+                    }
+                });
+
+                if (submitErr) throw submitErr;
+
+                // 2. Nonaktifkan status akun peserta setelah submit via cbt_peserta_api('deactivate_user')
+                await client.rpc('cbt_peserta_api', {
+                    p_action: 'deactivate_user',
+                    p_payload: {
+                        username: currentUserData.username
+                    }
+                });
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Ujian Selesai!',
+                    text: 'Jawaban anda telah berhasil tersimpan di server database.',
+                    confirmButtonColor: '#0056b3'
+                }).then(() => {
+                    if (autoLogout) doLogout();
+                });
+
+            } catch (e) {
+                console.error("Gagal simpan hasil ke Supabase:", e);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menyimpan',
+                    text: 'Terjadi gangguan jaringan saat mengirim hasil akhir: ' + (e.message || 'Unknown error')
+                });
+            }
+        }
+
+        function restartExam() {
+            Swal.fire({
+                title: 'Keluar dari Ujian?',
+                text: "Anda akan kembali ke halaman login.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#0056b3',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Keluar',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    doLogout();
+                }
+            });
+        }
+
+        function doLogout() {
+            cleanupAllRealtimeChannels();
+
+            document.getElementById('sel-jenjang').selectedIndex = 0;
+            
+            const selJenis = document.getElementById('sel-jenis');
+            selJenis.innerHTML = '<option value="">-- Pilih Jenis --</option>';
+            selJenis.disabled = true;
+            
+            const selMapel = document.getElementById('sel-mapel');
+            selMapel.innerHTML = '<option value="">-- Pilih Mapel --</option>';
+            selMapel.disabled = true;
+            
+            initCustomDropdown('sel-jenjang');
+            initCustomDropdown('sel-jenis');
+            initCustomDropdown('sel-mapel');
+            
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            const inputTokenEl = document.getElementById('input-token');
+            if (inputTokenEl) inputTokenEl.value = '';
+
+            userSelection = { jenjang: "", jenis: "", mapel: "", durasi: 60, status: "" };
+            questions = [];
+            currentUserData = {};
+            currentToken = "";
+
+            sessionStorage.removeItem('CBT_SESSION_TOKEN');
+            sessionStorage.removeItem('CBT_EXAM_ACTIVE');
+            sessionStorage.removeItem('CBT_USERNAME');
+            sessionStorage.removeItem('CBT_CHEAT_COUNT');
+            
+            switchPage('page-login');
+        }
+
+        function toggleWacana() {
+            document.getElementById('wacana-panel').classList.toggle('collapsed');
+        }
+        
+        function togglePassword() {
+            const x = document.getElementById("login-password");
+            const icon = document.querySelector(".input-icon");
+            
+            if (x.type === "password") {
+                x.type = "text";
+                icon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#604b5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+            } else {
+                x.type = "password";
+                icon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8a99b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+            }
+        }
+    </script>
+</body>
+</html>
