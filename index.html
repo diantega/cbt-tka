@@ -6927,6 +6927,8 @@ async function testKoneksiSupabase() {
         if (error) {
             if (error.code === '42P01' || error.code === 'PGRST205') {
                 Swal.fire('Koneksi Berhasil (Tabel Belum Ada)', 'Kredensial valid, namun tabel mapel belum ditemukan di Supabase.', 'warning');
+            } else if (error.code === '42501') {
+                Swal.fire('Koneksi Berhasil (RLS Terkunci)', 'Kredensial valid, namun akses baca tabel mapel diblokir oleh RLS Policy.', 'warning');
             } else {
                 throw error;
             }
