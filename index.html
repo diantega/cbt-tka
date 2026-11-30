@@ -4324,21 +4324,143 @@ function saveTokenAdmin() {
       container.innerHTML = html;
     }
 
-    function loadMapel() {
+   async function loadMapel() {
       const tbody = document.getElementById('mapel-table-body');
       tbody.innerHTML = '<tr><td colspan="7" class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading...</td></tr>';
       document.getElementById('pagination-mapel').innerHTML = ''; 
       
       if (typeof google !== 'undefined' && google.script) {
-          google.script.run.withSuccessHandler(function(data) {
-            tableConfig.mapel.data = data;
-            tableConfig.mapel.currentPage = 1; 
-            renderMapelTable();
-          }).getMapelData();
+          google.script.run
+            .withSuccessHandler(function(data) {
+              tableConfig.mapel.data = data || [];
+              mapelListCache = data || [];
+              tableConfig.mapel.currentPage = 1; 
+              renderMapelTable();
+            })
+            .withFailureHandler(function(err) {
+              tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">Gagal memuat: ${err.message}</td></tr>`;
+            })
+            .getMapelData();
+      } else if (supabaseClient) {
+          try {
+              const { data, error } = await supabaseClient
+                .from('cbt_mapel')
+                .select('*')
+                .order('nama', { ascending: true });
+              if (error) throw error;
+              tableConfig.mapel.data = data || [];
+              mapelListCache = data || [];
+              tableConfig.mapel.currentPage = 1;
+              renderMapelTable();
+          } catch (err) {
+              tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">Gagal memuat Supabase: ${err.message}</td></tr>`;
+          }
       } else {
-          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Mode Lokal - Data tidak tersedia</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Koneksi GAS maupun Supabase belum terkonfigurasi.</td></tr>';
       }
     }
+
+    mapelForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const formData = {
+        jenjang: document.getElementById('input-jenjang').value,
+        jenis: document.getElementById('input-jenis').value,
+        nama: document.getElementById('input-nama').value.trim(),
+        durasi: parseInt(document.getElementById('input-durasi').value) || 60,
+        status: document.getElementById('input-status').value
+      };
+      const rowIndex = document.getElementById('mapel-row-index').value;
+      closeMapelModal();
+      Swal.fire({title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+
+      const token = sessionStorage.getItem('CBT_ADMIN_TOKEN');
+      const isAutoSync = localStorage.getItem('CBT_SUPABASE_AUTOSYNC') !== 'false';
+
+      // Jalur 1: Jika berjalan di dalam Google Apps Script
+      if (typeof google !== 'undefined' && google.script) {
+          const runner = google.script.run
+            .withSuccessHandler(async (res) => {
+                if (res && res.status === 'success') {
+                    // Auto-sync ke Supabase jika aktif
+                    if (supabaseClient && isAutoSync) {
+                        try {
+                            if (rowIndex) {
+                                await supabaseClient.from('cbt_mapel').update({
+                                    jenjang: formData.jenjang,
+                                    jenis: formData.jenis,
+                                    nama: formData.nama,
+                                    durasi: formData.durasi,
+                                    status: formData.status,
+                                    updated_at: new Date().toISOString()
+                                }).eq('nama', rowIndex);
+                            } else {
+                                await supabaseClient.from('cbt_mapel').upsert({
+                                    jenjang: formData.jenjang,
+                                    jenis: formData.jenis,
+                                    nama: formData.nama,
+                                    durasi: formData.durasi,
+                                    status: formData.status,
+                                    updated_at: new Date().toISOString()
+                                }, { onConflict: 'nama' });
+                            }
+                        } catch (sbErr) {
+                            console.warn('Auto-sync mapel ke Supabase gagal:', sbErr);
+                        }
+                    }
+                    Swal.fire('Berhasil', 'Data Mapel tersimpan', 'success').then(() => loadMapel());
+                } else {
+                    Swal.fire('Gagal', (res && res.message) ? res.message : 'Terjadi kesalahan sistem', 'error');
+                }
+            })
+            .withFailureHandler((err) => {
+                Swal.fire('Error', 'Gagal menyimpan: ' + err.message, 'error');
+            });
+
+          if (rowIndex) runner.editMapel(token, rowIndex, formData);
+          else runner.addMapel(token, formData);
+      } 
+      // Jalur 2: Jika berjalan di Mode Lokal / Hosting Mandiri langsung ke Supabase
+      else if (supabaseClient) {
+          try {
+              let sbError = null;
+              if (rowIndex) {
+                  const { error } = await supabaseClient
+                    .from('cbt_mapel')
+                    .update({
+                        jenjang: formData.jenjang,
+                        jenis: formData.jenis,
+                        nama: formData.nama,
+                        durasi: formData.durasi,
+                        status: formData.status,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('nama', rowIndex);
+                  sbError = error;
+              } else {
+                  const { error } = await supabaseClient
+                    .from('cbt_mapel')
+                    .upsert({
+                        jenjang: formData.jenjang,
+                        jenis: formData.jenis,
+                        nama: formData.nama,
+                        durasi: formData.durasi,
+                        status: formData.status,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'nama' });
+                  sbError = error;
+              }
+
+              if (sbError) throw sbError;
+              Swal.fire('Berhasil', 'Data Mapel tersimpan ke Supabase', 'success').then(() => loadMapel());
+          } catch (err) {
+              Swal.fire('Gagal Menyimpan', err.message || 'Terjadi kesalahan pada database Supabase.', 'error');
+          }
+      } 
+      // Jalur 3: Tidak ada koneksi sama sekali
+      else {
+          Swal.fire('Koneksi Terputus', 'Server GAS tidak aktif dan Supabase belum dikonfigurasi.', 'error');
+      }
+    });
 
     function renderMapelTable() {
       const tbody = document.getElementById('mapel-table-body');
@@ -4425,8 +4547,28 @@ function saveTokenAdmin() {
 
     function deleteMapel(targetNama) {
       Swal.fire({ title: 'Yakin?', text: "Data tidak dapat dikembalikan!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Hapus' })
-      .then((result) => {
-        if (result.isConfirmed) google.script.run.withSuccessHandler(() => Swal.fire('Terhapus!', '', 'success').then(loadMapel)).deleteMapel(sessionStorage.getItem('CBT_ADMIN_TOKEN'), targetNama);
+      .then(async (result) => {
+        if (!result.isConfirmed) return;
+        Swal.fire({title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+
+        if (typeof google !== 'undefined' && google.script) {
+            google.script.run
+              .withSuccessHandler(async () => {
+                  if (supabaseClient) {
+                      await supabaseClient.from('cbt_mapel').delete().eq('nama', targetNama);
+                  }
+                  Swal.fire('Terhapus!', '', 'success').then(loadMapel);
+              })
+              .withFailureHandler((err) => Swal.fire('Error', err.message, 'error'))
+              .deleteMapel(sessionStorage.getItem('CBT_ADMIN_TOKEN'), targetNama);
+        } else if (supabaseClient) {
+            const { error } = await supabaseClient.from('cbt_mapel').delete().eq('nama', targetNama);
+            if (error) {
+                Swal.fire('Gagal', error.message, 'error');
+            } else {
+                Swal.fire('Terhapus!', 'Data mapel dihapus dari Supabase.', 'success').then(loadMapel);
+            }
+        }
       });
     }
 
