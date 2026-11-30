@@ -6922,12 +6922,11 @@ async function testKoneksiSupabase() {
 
     try {
         const tempClient = window.supabase.createClient(url, key);
-        const { error } = await tempClient.from('cbt_mapel').select('id').limit(1);
+        const { error } = await tempClient.from('mapel').select('id').limit(1);
 
         if (error) {
-            // Jika error kode 42P01 artinya koneksi berhasil tapi tabel belum dibuat
-            if (error.code === '42P01') {
-                Swal.fire('Koneksi Berhasil (Tabel Belum Ada)', 'Kredensial valid, namun tabel cbt_mapel belum dibuat di Supabase SQL Editor.', 'warning');
+            if (error.code === '42P01' || error.code === 'PGRST205') {
+                Swal.fire('Koneksi Berhasil (Tabel Belum Ada)', 'Kredensial valid, namun tabel mapel belum ditemukan di Supabase.', 'warning');
             } else {
                 throw error;
             }
@@ -6955,25 +6954,38 @@ async function syncTableToSupabase(tableName, silent = false) {
             const data = tableConfig.mapel.data.length > 0 ? tableConfig.mapel.data : await new Promise(res => google.script.run.withSuccessHandler(res).getMapelData());
             if (data && data.length > 0) {
                 const payload = data.map(m => ({
-                    nama: m.nama, jenjang: m.jenjang, jenis: m.jenis, durasi: parseInt(m.durasi) || 0, status: m.status, updated_at: new Date().toISOString()
+                    nama: m.nama,
+                    jenjang: m.jenjang,
+                    jenis: m.jenis,
+                    durasi: parseInt(m.durasi) || 0,
+                    status: m.status,
+                    updated_at: new Date().toISOString()
                 }));
-                const { error } = await supabaseClient.from('cbt_mapel').upsert(payload, { onConflict: 'nama' });
+                const { error } = await supabaseClient.from('mapel').upsert(payload, { onConflict: 'nama' });
                 if (error) throw error;
             }
         } 
         else if (tableName === 'soal') {
             const data = allSoalDataCache.length > 0 ? allSoalDataCache : await new Promise(res => google.script.run.withSuccessHandler(res).getSoalData(true));
             if (data && data.length > 0) {
-                const payload = data.map(s => {
+                const payload = data.map((s, idx) => {
                     let parsedOpsi = [];
                     try { parsedOpsi = typeof s.opsi === 'string' ? JSON.parse(s.opsi) : s.opsi; } catch(e) {}
                     return {
-                        id: String(s.id), mapel: s.mapel, tipe: s.tipe, pertanyaan: s.pertanyaan,
-                        gambar_soal: s.gambarSoal || '', opsi: parsedOpsi, jawaban: s.jawaban || '',
-                        wacana: s.wacana || '', gambar_wacana: s.gambarWacana || '', updated_at: new Date().toISOString()
+                        id: parseInt(s.id) || (idx + 1),
+                        nomor_urut: parseInt(s.nomorUrut || s.nomor_urut) || (idx + 1),
+                        mapel: s.mapel,
+                        tipe: s.tipe,
+                        pertanyaan: s.pertanyaan,
+                        gambar_soal: s.gambarSoal || '',
+                        opsi: parsedOpsi,
+                        jawaban: s.jawaban || '',
+                        wacana: s.wacana || '',
+                        gambar_wacana: s.gambarWacana || '',
+                        updated_at: new Date().toISOString()
                     };
                 });
-                const { error } = await supabaseClient.from('cbt_soal').upsert(payload, { onConflict: 'id' });
+                const { error } = await supabaseClient.from('soal').upsert(payload, { onConflict: 'id' });
                 if (error) throw error;
             }
         } 
@@ -6981,11 +6993,18 @@ async function syncTableToSupabase(tableName, silent = false) {
             const data = tableConfig.peserta.data.length > 0 ? tableConfig.peserta.data : await new Promise(res => google.script.run.withSuccessHandler(res).getPesertaData(true));
             if (data && data.length > 0) {
                 const payload = data.filter(p => p.username).map(p => ({
-                    username: String(p.username), password: String(p.password || ''), nama: p.nama || '',
-                    nisn: String(p.nisn || ''), jk: p.jk || '', tgl_lahir: p.tglLahirValue || p.tglLahirDisplay || '',
-                    asal_sekolah: p.asalSekolah || '', sesi: String(p.sesi || '1'), status: p.status || 'Aktif', updated_at: new Date().toISOString()
+                    username: String(p.username),
+                    password: String(p.password || ''),
+                    nama: p.nama || '',
+                    nisn: String(p.nisn || ''),
+                    jk: p.jk || '',
+                    tgl_lahir: p.tglLahirValue || p.tglLahirDisplay || '',
+                    asal_sekolah: p.asalSekolah || '',
+                    sesi: String(p.sesi || '1'),
+                    status: p.status || 'Aktif',
+                    updated_at: new Date().toISOString()
                 }));
-                const { error } = await supabaseClient.from('cbt_peserta').upsert(payload, { onConflict: 'username' });
+                const { error } = await supabaseClient.from('peserta').upsert(payload, { onConflict: 'username' });
                 if (error) throw error;
             }
         } 
@@ -6993,10 +7012,14 @@ async function syncTableToSupabase(tableName, silent = false) {
             const data = tableConfig.hasil.data.length > 0 ? tableConfig.hasil.data : await new Promise(res => google.script.run.withSuccessHandler(res).getHasilData());
             if (data && data.length > 0) {
                 const payload = data.map(h => ({
-                    username: String(h.username), nama: h.nama || '', mapel: h.mapel || '',
-                    skor: parseFloat(String(h.skor).replace(',', '.')) || 0, status: h.status || '', tanggal: h.tanggal || ''
+                    username: String(h.username),
+                    nama: h.nama || '',
+                    mapel: h.mapel || '',
+                    skor: parseFloat(String(h.skor).replace(',', '.')) || 0,
+                    status: h.status || '',
+                    tanggal: h.tanggal || ''
                 }));
-                const { error } = await supabaseClient.from('cbt_hasil').upsert(payload, { onConflict: 'username,mapel' });
+                const { error } = await supabaseClient.from('hasil').upsert(payload, { onConflict: 'username,mapel' });
                 if (error) throw error;
             }
         }
@@ -7058,10 +7081,13 @@ saveTokenAdmin = function() {
         const isTokenActive = document.getElementById('admin-token-status').checked;
         const isSesiActive = document.getElementById('admin-sesi-status').checked;
         
-        supabaseClient.from('cbt_pengaturan').upsert([
-            { key: 'token_ujian', value: { token: currentActualToken, status: isTokenActive ? 'Aktif' : 'Tidak Aktif' }, updated_at: new Date().toISOString() },
-            { key: 'waktu_sesi', value: { status_sesi: isSesiActive ? 'Aktif' : 'Tidak Aktif' }, updated_at: new Date().toISOString() }
-        ], { onConflict: 'key' }).then(({ error }) => {
+        supabaseClient.from('pengaturan_token').upsert({
+            id: 1,
+            token: currentActualToken,
+            is_active: isTokenActive,
+            sesi_active: isSesiActive,
+            updated_at: new Date().toISOString()
+        }, { onConflict: 'id' }).then(({ error }) => {
             if (error) console.warn("Gagal auto-sync token ke Supabase:", error);
         });
     }
